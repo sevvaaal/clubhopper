@@ -9,33 +9,34 @@
 import { getLang, setLang } from "./common.js";
 import { getDaily } from "./daily.js";
 
-// The chain is the main game, like Starlinked's Daily and Play; the other three
-// sit under Mini games. [href, games whose pending daily puts a dot on it, label, pages it covers]
-const MINI = ["career", "lineup", "quiz"];
+// The home page collects today's four puzzles; the game links in the menu
+// open free play, where the scope (team / league / all football) is picked. [href, games whose pending daily puts a dot on it, label, pages it covers]
 const NAV = [
-  ["chain.html", ["chain"], { tr: "Günün zinciri", en: "Daily chain" }, ["chain.html"]],
-  ["chain.html?mode=free", [], { tr: "Serbest oyna", en: "Free play" }, ["chain.html?mode=free"]],
-  ["minigames.html", MINI, { tr: "Mini oyunlar", en: "Mini games" }, ["minigames.html", "career.html", "lineup.html", "quiz.html"]],
+  ["./", ["chain", "career", "lineup", "quiz"], { tr: "Bugün", en: "Today" }, ["index.html"]],
+  ["chain.html?mode=free", [], { tr: "Zincir", en: "Chain" }, ["chain.html"]],
+  ["career.html?mode=free", [], { tr: "Kariyer", en: "Career" }, ["career.html"]],
+  ["lineup.html?mode=free", [], { tr: "İlk 11", en: "Lineup" }, ["lineup.html"]],
+  ["quiz.html?mode=free", [], { tr: "Maç quiz'i", en: "Match quiz" }, ["quiz.html"]],
   ["scores.html", [], { tr: "Skorlar", en: "Scores" }, ["scores.html"]],
 ];
 const TEXT = {
   tr: {
     other: "EN", otherLabel: "Switch to English", menu: "Menüyü aç", close: "Menüyü kapat", main: "Ana menü",
     pending: "Bugünün bulmacası seni bekliyor",
-    tagline: "Kulüpten kulübe, oyuncudan oyuncuya futbol bulmacaları",
-    links: [["./#how", "Nasıl oynanır"], ["minigames.html", "Mini oyunlar"], ["scores.html", "Skorlar"], ["about.html", "Hakkında"]],
+    tagline: "Her gün dört futbol bulmacası",
+    links: [["./", "Günün oyunları"], ["scores.html", "Skorlar"], ["about.html", "Hakkında"]],
     legal: 'Maç ve kadro verisi <a href="https://www.api-football.com" rel="noopener">API-Football</a>\'dan alınır. Kulüp logoları ve oyuncu fotoğrafları sahiplerine aittir.',
   },
   en: {
     other: "TR", otherLabel: "Türkçeye geç", menu: "Open menu", close: "Close menu", main: "Main menu",
     pending: "Today's puzzle is waiting for you",
-    tagline: "Football puzzles from club to club, player to player",
-    links: [["./#how", "How to play"], ["minigames.html", "Mini games"], ["scores.html", "Scores"], ["about.html", "About"]],
+    tagline: "Four football puzzles every day",
+    links: [["./", "Today's games"], ["scores.html", "Scores"], ["about.html", "About"]],
     legal: 'Match and squad data from <a href="https://www.api-football.com" rel="noopener">API-Football</a>. Club crests and player photos belong to their owners.',
   },
 };
 
-const here = () => (location.pathname.split("/").pop() || "index.html") + (new URLSearchParams(location.search).get("mode") === "free" ? "?mode=free" : "");
+const here = () => location.pathname.split("/").pop() || "index.html";
 
 // The living stadium behind the table: a Mexican wave through the crowd now and
 // then, and the pitch-side boards scrolling.
@@ -47,7 +48,7 @@ function buildStadium() {
   const wave = Array.from({ length: cols }, (_, i) => `<i style="--i:${i}"></i>`).join("");
   // Different words on each board so the drift is easy to see.
   // Night-stadium boards: dark panels in the stand's purples, dim LED-like text.
-  const board = [["#1d1a3c", "#d6d0e6", "clubhopper"], ["#25204a", "#9d96c4", "günün zinciri"], ["#1d1a3c", "#b9a46a", "kulüpten kulübe"], ["#25204a", "#9d96c4", "oyuncudan oyuncuya"]]
+  const board = [["#1d1a3c", "#d6d0e6", "clubhopper"], ["#25204a", "#9d96c4", "günün oyunları"], ["#1d1a3c", "#b9a46a", "ilk 11"], ["#25204a", "#9d96c4", "kariyer · maç quiz"]]
     .map(([bg, ink, word]) => `<span style="--c:${bg};--ink:${ink}">${word}</span>`).join("");
   const el = document.createElement("div");
   el.className = "stadium";
@@ -67,7 +68,7 @@ export function initLayout(onLang = () => {}) {
   const render = () => {
     const t = TEXT[lang];
     const pending = (games) => games.some((g) => !getDaily(g));
-    const anyPending = pending(["chain", ...MINI]);
+    const anyPending = pending(["chain", "career", "lineup", "quiz"]);
     top.innerHTML = `
       <a class="brand" href="./" aria-label="Clubhopper"><img src="logo.svg" alt=""><span>clubhopper</span></a>
       <button class="menu-toggle" type="button" aria-expanded="${open}" aria-controls="main-menu" aria-label="${open ? t.close : t.menu}">

@@ -2,6 +2,8 @@ import { el, esc, getLang, setLang, loadGraph, loadJson, avatar, flag, initials,
 import { initLayout } from "./layout.js";
 import { getDaily, recordDaily, resultCard, wireResultCard } from "./daily.js";
 import { career, careerPool, pickPlayer, MAX_GUESSES, HINTS } from "./career.js";
+import { dailyFame, scopeMinutes, scopeController, homeLeague, LEAGUES } from "./scope.js";
+import { initModes } from "./modes.js";
 
 const POS = {
   tr: { G: "Kaleci", D: "Defans", M: "Orta saha", F: "Forvet" },
@@ -39,12 +41,12 @@ const TEXT = {
 };
 
 const state = { lang: getLang(), mode: "daily", answer: null, guesses: [], done: false };
-let graph, index, pool, positions;
+let graph, index, positions, scope, modes;
 const T = () => TEXT[state.lang];
 
 function newPuzzle() {
   const random = rng(state.mode === "daily" ? dailySeed("career") : Math.random());
-  state.answer = pickPlayer(pool, random);
+  state.answer = pickPlayer(currentPool(), random);
   state.guesses = [];
   state.done = false;
   state.already = state.mode === "daily" && !!getDaily("career");
@@ -74,10 +76,7 @@ function careerHtml() {
 
 function render() {
   const t = T();
-  el("mode-daily").textContent = t.daily;
-  el("mode-free").textContent = t.free;
-  el("mode-daily").disabled = state.mode === "daily";
-  el("mode-free").disabled = state.mode === "free";
+  modes.render(t);
   el("about").textContent = t.note;
   if (state.mode === "daily" && state.already) {
     el("app").innerHTML = resultCard("career", state.lang, { already: true });
@@ -125,14 +124,41 @@ el("app").addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (b?.id === "give-up") { state.done = true; render(); }
   else if (b?.id === "again") newPuzzle();
-  else if (b?.id === "go-free") { state.mode = "free"; newPuzzle(); }
+  else if (b?.id === "go-free") modes.set("free");
 });
-el("mode-daily").onclick = () => { state.mode = "daily"; newPuzzle(); };
-el("mode-free").onclick = () => { state.mode = "free"; newPuzzle(); };
-const layout = initLayout((lang) => { state.lang = lang; if (state.answer) render(); });
+const layout = initLayout((lang) => { state.lang = lang; if (state.answer) { scope.render(); render(); } });
 
 graph = await loadGraph();
 positions = (await loadJson("matches")).positions;
 index = playerIndex(graph);
-pool = careerPool(graph);
+
+// Who can be the answer. Everyone in a pool played for at least 3 clubs.
+// - daily: the daily players (best-known overall plus Süper Lig stars)
+// - team (easy): played for that club; its 60 biggest names there
+// - league (medium): played in that league; its 300 biggest names there
+// - all (hard): the 1500 with the most minutes
+const pools = new Map();
+function currentPool() {
+  const s = state.mode === "daily" ? { kind: "daily" } : scope.get();
+  const key = `${s.kind}:${s.id ?? ""}`;
+  if (!pools.has(key)) {
+    if (s.kind === "daily") pools.set(key, careerPool(graph, { size: 400, rank: dailyFame(graph) }));
+    else if (s.kind === "all") pools.set(key, careerPool(graph));
+    else pools.set(key, careerPool(graph, { size: s.kind === "team" ? 60 : 300, rank: scopeMinutes(graph, s) }));
+  }
+  return pools.get(key);
+}
+// Clubs with at least 15 possible answers.
+const answersAt = new Map(); // team -> players with 3+ clubs who played there
+for (const nodeIds of graph.playerNodes.values()) {
+  const clubs = new Set(nodeIds.map((id) => graph.nodes.get(id).team));
+  if (clubs.size >= 3) for (const t of clubs) answersAt.set(t, (answersAt.get(t) || 0) + 1);
+}
+const teams = [...answersAt].filter(([id, n]) => n >= 15 && homeLeague(graph, id)).map(([id]) => id);
+scope = scopeController("career", {
+  container: el("scope"), data: graph.data, getTeams: () => teams, getLeagues: () => LEAGUES.filter((lg) => graph.data.leagues[lg]),
+  homeLeague: (id) => homeLeague(graph, id), getLang: () => state.lang, onChange: () => newPuzzle(),
+});
+modes = initModes({ state, scope, layout, onChange: newPuzzle });
+scope.render();
 newPuzzle();

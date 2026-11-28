@@ -16,3 +16,14 @@ services:
       - path: /img/*
         name: Cache-Control
         value: public, max-age=604800
+      # Pages, scripts and styles are checked on every visit, so a deploy never
+      # mixes a new script with an old module the browser kept.
+      - path: /*.js
+        name: Cache-Control
+        value: no-cache
+      - path: /*.css
+        name: Cache-Control
+        value: no-cache
+      - path: /*.html
+        name: Cache-Control
+        value: no-cache

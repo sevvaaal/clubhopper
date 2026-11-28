@@ -4,15 +4,15 @@
 
 ## Oyun
 - Bir maçın skoru, turnuvası, turu ve tarihi verilir. Sorulan: takımlardan biri bu maça hangi 11'le çıktı?
-- Saha üzerinde 11 boş yer bulunur. Her yerde forma numarası yazar.
+- Sahada 8 oyuncu açık görünür, 3 yer boştur (defans, orta saha ve forvetten birer, kaleci hiç gizlenmez). Boş yerlerde forma numarası yazar.
 - Oyuncu adı yazılır:
   - Kadrodaysa yerine oturur.
   - Kadroda değilse yanlış sayısı artar.
 - Bir yere tıklamak o oyuncunun uyruğunu ve baş harflerini gösterir; ipucu sayısına eklenir.
-- 11 oyuncunun hepsi bulunursa oyun kazanılır. Pes et düğmesi kadronun tamamını gösterir.
+- Eksik 3 oyuncu bulunursa oyun kazanılır. Pes et düğmesi kadronun tamamını gösterir.
 
 ## Veri
-Kaynak `pipeline/build_matches.py`, çıktısı `site/data/matches.json` (2,7 MB). Seçilen 3375 "önemli maç":
+Kaynak `pipeline/build_matches.py`, çıktısı `site/data/matches.json` (5,2 MB). Seçilen 4314 "önemli maç":
 - Her ligin en çok Avrupa kupası oynamış 6 kulübünün kendi aralarındaki lig maçları
 - Şampiyonlar Ligi son 16 ve sonrası
 - Avrupa Ligi çeyrek final ve sonrası

@@ -9,7 +9,7 @@ Planned games:
 - **Match quiz:** questions drawn from real match events (who was sent off, who scored the winner...).
 - **Career path:** guess the player from the clubs they played for, in order.
 
-Scope for now: the big five leagues (Premier League, La Liga, Serie A, Bundesliga, Ligue 1), no national teams. Seasons open one by one as their data is collected; the rest show as "coming soon".
+Scope for now: the Süper Lig, the big five leagues (Premier League, La Liga, Serie A, Bundesliga, Ligue 1), the Eredivisie and Portugal's Primeira Liga, plus the Champions League and Europa League, no national teams. Seasons open one by one as their data is collected; the rest show as "coming soon".
 
 ## Data pipeline
 

@@ -39,6 +39,8 @@ COMPETITIONS = {
     "serie-a": (135, "Serie A"),
     "bundesliga": (78, "Bundesliga"),
     "ligue-1": (61, "Ligue 1"),
+    "eredivisie": (88, "Eredivisie"),
+    "primeira-liga": (94, "Primeira Liga"),
     "champions-league": (2, "Şampiyonlar Ligi"),
     "europa-league": (3, "Avrupa Ligi"),
 }

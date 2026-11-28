@@ -1,7 +1,9 @@
 import { el, esc, getLang, setLang, loadGraph, loadJson, avatar, seasonLabel, dailySeed, rng } from "./common.js";
 import { initLayout } from "./layout.js";
 import { getDaily, recordDaily, resultCard, wireResultCard } from "./daily.js";
-import { quizPool, quizOptions, matchFeed, quizPoints } from "./matches.js";
+import { quizPool, quizOptions, matchFeed, quizPoints, matchesInScope, scopeChoices, famousMatches } from "./matches.js";
+import { dailyFame, scopeController, homeLeague } from "./scope.js";
+import { initModes } from "./modes.js";
 
 // The match is told as a live text commentary: the clock runs, each event is
 // typed out as it happens, and the player picks the match from four options
@@ -110,7 +112,7 @@ const state = {
   clock: 0, score: [0, 0], finished: false,
   wrong: new Set(), done: false, won: false, paused: false, fast: false,
 };
-let graph, pool, run = 0;
+let graph, pool, daily, scope, modes, run = 0;
 const T = () => TEXT[state.lang];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const teamName = (id) => esc(graph.data.teams[id].name);
@@ -152,10 +154,7 @@ function renderBoard() {
 
 function render() {
   const t = T();
-  el("mode-daily").textContent = t.daily;
-  el("mode-free").textContent = t.free;
-  el("mode-daily").disabled = state.mode === "daily";
-  el("mode-free").disabled = state.mode === "free";
+  modes.render(t);
   el("about").textContent = t.rule;
   if (state.mode === "daily" && state.already) {
     el("app").innerHTML = resultCard("quiz", state.lang, { already: true });
@@ -252,8 +251,10 @@ function finish(won) {
 
 function newPuzzle() {
   const random = rng(state.mode === "daily" ? dailySeed("quiz") : Math.random());
-  state.match = pool[Math.floor(random() * pool.length)];
-  state.options = quizOptions(pool, state.match, random);
+  // The wrong options come from the same scope: in team mode all four are that club's matches.
+  const from = state.mode === "daily" ? daily : matchesInScope(pool, scope.get());
+  state.match = from[Math.floor(random() * from.length)];
+  state.options = quizOptions(state.mode === "daily" ? pool : from, state.match, random);
   state.feed = matchFeed(state.match);
   Object.assign(state, { shown: 0, typing: -1, clock: 0, score: [0, 0], finished: false, wrong: new Set(), done: false, won: false, paused: false });
   state.already = state.mode === "daily" && !!getDaily("quiz");
@@ -280,13 +281,20 @@ el("app").addEventListener("click", (e) => {
     state.fast = !state.fast;
     b.textContent = state.fast ? T().slow : T().fast;
   } else if (b.id === "again") newPuzzle();
-  else if (b.id === "go-free") { state.mode = "free"; newPuzzle(); }
+  else if (b.id === "go-free") modes.set("free");
 });
-el("mode-daily").onclick = () => { state.mode = "daily"; newPuzzle(); };
-el("mode-free").onclick = () => { state.mode = "free"; newPuzzle(); };
 // the line being typed is redrawn and keeps typing in the new language
-const layout = initLayout((lang) => { state.lang = lang; if (state.match) render(); });
+const layout = initLayout((lang) => { state.lang = lang; if (state.match) { scope.render(); render(); } });
 
 graph = await loadGraph();
 pool = quizPool((await loadJson("matches")).matches);
+// Daily: matches with the best-known players. Free: by scope.
+daily = famousMatches(pool, dailyFame(graph));
+const choices = scopeChoices(pool);
+scope = scopeController("quiz", {
+  container: el("scope"), data: graph.data, getTeams: () => choices.teams, getLeagues: () => choices.leagues,
+  homeLeague: (id) => homeLeague(graph, id), getLang: () => state.lang, onChange: () => newPuzzle(),
+});
+modes = initModes({ state, scope, layout, onChange: newPuzzle });
+scope.render();
 newPuzzle();

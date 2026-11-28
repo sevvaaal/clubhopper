@@ -5,6 +5,8 @@
 // one of their team-seasons, then pick a teammate from that squad.
 // A path looks like [player, teamSeason, player, teamSeason, ..., player].
 
+import { dailyPlayers } from "./scope.js";
+
 export function buildGraph(data) {
   const nodes = new Map(); // team-season id -> node
   const playerNodes = new Map(); // player id -> [team-season id]
@@ -78,19 +80,24 @@ export function rng(seed) {
   };
 }
 
-// Start and target are drawn from the most-played players, so both are names
-// people know. Returns { start, target, solution } with at least minLinks
-// links, or the longest pair found.
-export function makePuzzle(graph, random, { minLinks = 3, pool = 250 } = {}) {
-  const known = [...graph.minutes.entries()]
+// Start and target are drawn from lists of well-known players (by default the
+// most-played `pool`), so both are names people know. `first` and `second`
+// give the two lists separately: the start comes from one, the target from the
+// other, and which is which is random. Returns { start, target, solution } with
+// at least minLinks links, or the longest pair found.
+export function makePuzzle(graph, random, { minLinks = 3, pool = 250, first, second } = {}) {
+  const known = first && second ? null : [...graph.minutes.entries()]
     .sort((x, y) => y[1] - x[1] || x[0] - y[0])
     .slice(0, pool)
     .map(([id]) => id);
+  const one = first || known;
+  const two = second || known;
   let best = null;
   for (let tries = 0; tries < 400; tries++) {
-    const a = known[Math.floor(random() * known.length)];
-    const b = known[Math.floor(random() * known.length)];
+    let a = one[Math.floor(random() * one.length)];
+    let b = two[Math.floor(random() * two.length)];
     if (a === b) continue;
+    if (first && random() < 0.5) [a, b] = [b, a];
     const solution = shortestPath(graph, a, b);
     if (!solution) continue;
     const candidate = { start: a, target: b, solution };
@@ -99,3 +106,10 @@ export function makePuzzle(graph, random, { minLinks = 3, pool = 250 } = {}) {
   }
   return best;
 }
+
+// Today's chain: two of the daily players (scope.js dailyFame: the best-known
+// overall plus the Süper Lig's biggest names).
+export const dailyChainOptions = (graph) => {
+  const known = dailyPlayers(graph);
+  return { first: known, second: known, minLinks: 3 };
+};

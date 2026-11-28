@@ -52,6 +52,8 @@ COMPETITIONS = {
     "serie-a": (135, 2010),
     "bundesliga": (78, 2010),
     "ligue-1": (61, 2010),
+    "eredivisie": (88, 2010),
+    "primeira-liga": (94, 2010),
     "champions-league": (2, 2011),
     "europa-league": (3, 2014),
 }

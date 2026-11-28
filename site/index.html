@@ -15,12 +15,18 @@
 
   <main>
     <div class="goalmouth"></div>
-    <section class="daily">
-      <h1 id="daily-title"></h1>
-      <div class="pair" id="pair"></div>
-      <a class="play" id="play" href="chain.html"></a>
+    <section class="daily today" id="today" aria-labelledby="today-title">
+      <h1 id="today-title"></h1>
+      <p class="today-date" id="today-date"></p>
+      <p class="today-lead" id="today-lead"></p>
+      <ol class="today-list" id="today-list"></ol>
+      <div class="today-foot">
+        <span id="today-next"></span>
+        <button type="button" class="play" id="share-day" hidden></button>
+      </div>
+      <p class="share-note" role="status" id="share-note"></p>
     </section>
-    <h2 class="howto" id="how"></h2>
+    <h2 class="howto" id="free-title"></h2>
     <ol class="rods" id="rods"></ol>
     <div class="goalmouth bottom"></div>
   </main>
@@ -28,60 +34,96 @@
   <footer class="site-footer" id="footer"></footer>
 
   <script type="module">
-    import { getLang, el, esc, loadGraph, avatar, rng, puzzleDate } from "./common.js";
+    // The home page is the hub: today's four puzzles (the same for everyone)
+    // and the four games in free play, where you pick a team, a league or all football.
+    import { getLang, el, esc } from "./common.js";
     import { initLayout } from "./layout.js";
-    import { getDaily } from "./daily.js";
-    import { makePuzzle } from "./chain.js";
+    import { GAMES, PAGE, getDaily, gameName, summaryText, secondsToNext, formatCountdown, formatDay, puzzleDate, dayShareText } from "./daily.js";
 
-    // How to play the chain, one step per rod: [title, text, team colour, men on the rod]
-    const STEPS = {
+    // [game, what you do, team colour, men on the rod]
+    const FREE = {
       tr: [
-        ["İki oyuncu", "Bir başlangıç ve bir hedef oyuncu verilir.", "red", 2],
-        ["Takım-sezon seç", "Elindeki oyuncunun oynadığı takımlardan ve sezonlardan birini seç.", "blue", 5],
-        ["Takım arkadaşına geç", "O kadrodan bir oyuncu seç. Zincir bir halka uzar.", "red", 5],
-        ["Hedefe ulaş", "Hedef oyuncuya en az adımla ulaş. Her gün yeni bir zincir gelir.", "blue", 3],
+        ["chain", "İki oyuncuyu takım arkadaşlarıyla birbirine bağla.", "red", 2],
+        ["career", "Kulüpleri ve sezonları sırayla gör, 6 tahminde oyuncuyu bul.", "blue", 5],
+        ["lineup", "Bir maçın ilk 11'inde eksik 3 oyuncuyu bul.", "red", 5],
+        ["quiz", "Maç canlı anlatılır. Erken bilen çok puan alır.", "blue", 3],
       ],
       en: [
-        ["Two players", "You get a start player and a target player.", "red", 2],
-        ["Pick a team-season", "Choose one of the teams and seasons your current player played in.", "blue", 5],
-        ["Jump to a teammate", "Pick a player from that squad. The chain grows by one link.", "red", 5],
-        ["Reach the target", "Get to the target in as few links as you can. A new chain every day.", "blue", 3],
+        ["chain", "Link two players through their teammates.", "red", 2],
+        ["career", "See the clubs and seasons in order, name the player in 6 guesses.", "blue", 5],
+        ["lineup", "Find the 3 players missing from a match's starting XI.", "red", 5],
+        ["quiz", "The match is told live. Name it early for more points.", "blue", 3],
       ],
     };
     const TEXT = {
-      tr: { daily: "Günün zinciri", play: "Oyna", done: "Sonucunu gör", how: "Nasıl oynanır?" },
-      en: { daily: "Daily chain", play: "Play", done: "See your result", how: "How to play" },
+      tr: {
+        today: "Günün oyunları", play: "Oyna", see: "Sonucu gör",
+        lead: "Her gün dört bulmaca, herkese aynı. Tanınmış oyuncular ve büyük maçlar.",
+        next: "Yeni bulmacalar", share: "Günü paylaş", copied: "Sonuç panoya kopyalandı", shareFail: "Paylaşılamadı",
+        free: "Serbest oyna", scopes: "Takım, lig ya da tüm futbol",
+        progress: (n) => `${n}/4 bitti`,
+      },
+      en: {
+        today: "Today's games", play: "Play", see: "See result",
+        lead: "Four puzzles a day, the same for everyone. Well-known players and big matches.",
+        next: "New puzzles in", share: "Share the day", copied: "Result copied to clipboard", shareFail: "Couldn't share",
+        free: "Free play", scopes: "Team, league or all football",
+        progress: (n) => `${n}/4 done`,
+      },
     };
 
     let lang = getLang();
-    let puzzle = null, graph = null;
-
     const render = () => {
       const t = TEXT[lang];
       document.documentElement.lang = lang;
-      el("daily-title").textContent = t.daily;
-      el("play").textContent = getDaily("chain") ? t.done : t.play;
-      el("how").textContent = t.how;
-      el("rods").innerHTML = STEPS[lang].map(([title, text, team, men], i) => `
-        <li class="${team}">
+      el("today-title").textContent = t.today;
+      const done = GAMES.filter((g) => getDaily(g)).length;
+      el("today-lead").textContent = t.lead;
+      el("today-date").textContent = `${formatDay(puzzleDate())} · ${t.progress(done)}`;
+      // The first game not played yet is the one to play next: it alone gets the red button.
+      const next = GAMES.find((g) => !getDaily(g));
+      const blurb = Object.fromEntries(FREE[lang].map(([g, text]) => [g, text]));
+      el("today-list").innerHTML = GAMES.map((g, i) => {
+        const r = getDaily(g);
+        return `<li class="${r ? (r.won ? "is-won" : "is-lost") : g === next ? "is-next" : "is-open"}">
+          <a href="${PAGE[g]}">
+            <span class="mark" aria-hidden="true">${r ? (r.won ? "✓" : "✕") : i + 1}</span>
+            <span class="what"><b>${esc(gameName(g, lang))}</b><small>${esc(r ? summaryText(r, lang) : blurb[g])}</small></span>
+            <span class="go">${r ? t.see : t.play}</span>
+          </a></li>`;
+      }).join("");
+      el("today-next").innerHTML = `${t.next} <b data-countdown>${formatCountdown(secondsToNext())}</b>`;
+      el("share-day").textContent = t.share;
+      el("share-day").hidden = done === 0;
+      el("free-title").textContent = t.free;
+      el("rods").innerHTML = FREE[lang].map(([g, text, team, men]) => `
+        <li class="${team}"><a href="${PAGE[g]}?mode=free">
           <span class="rod"></span>
           <span class="men">${'<i class="man"></i>'.repeat(men)}</span>
-          <span class="label"><b>${i + 1}. ${esc(title)}</b><small>${esc(text)}</small></span>
-        </li>`).join("");
-      if (puzzle) {
-        const who = (pid) => `<span class="who">${esc(graph.data.players[pid].name)}</span>`;
-        el("pair").innerHTML = `${avatar(graph.data, "players", puzzle.start, 52)} ${who(puzzle.start)}
-          <span class="dots" aria-hidden="true">· · ·</span> ${who(puzzle.target)} ${avatar(graph.data, "players", puzzle.target, 52)}`;
-      }
+          <span class="label"><b>${esc(gameName(g, lang))}</b><small>${esc(text)}</small><em>${t.scopes}</em></span>
+        </a></li>`).join("");
     };
     initLayout((next) => { lang = next; render(); });
     render();
 
-    // Same seed as the chain page's daily mode, so the card shows today's real puzzle.
-    // The data is large, so the menu shows first and the players fill in once it has loaded.
-    graph = await loadGraph();
-    puzzle = makePuzzle(graph, rng(puzzleDate()));
-    render();
+    setInterval(() => {
+      const s = secondsToNext();
+      const clock = document.querySelector("[data-countdown]");
+      if (s <= 0) location.reload();
+      else if (clock) clock.textContent = formatCountdown(s);
+    }, 1000);
+
+    el("share-day").onclick = async () => {
+      const t = TEXT[lang];
+      const text = dayShareText(lang, location.origin + location.pathname.replace(/index\.html$/, ""));
+      try {
+        if (navigator.share) { await navigator.share({ text }); return; }
+        await navigator.clipboard.writeText(text);
+        el("share-note").textContent = t.copied;
+      } catch (err) {
+        if (err?.name !== "AbortError") el("share-note").textContent = t.shareFail;
+      }
+    };
   </script>
 </body>
 </html>

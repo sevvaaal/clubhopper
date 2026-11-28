@@ -10,13 +10,16 @@ Son güncelleme: 27 Kasım 2026. Bu belge kararları ve yol haritasını tek yer
 | Oyun modu | **Günlük bulmaca** (herkese aynı) **+ serbest mod** (sınırsız rastgele). |
 | Dil | **TR + EN**, varsayılan Türkçe. |
 | Kapsam | Süper Lig + büyük 5 lig, milli takım yok. Sezonlar veri geldikçe açılır, diğerleri "yakında". |
-| Ekstra turnuvalar | Pro ayında **Şampiyonlar Ligi** ve **Avrupa Ligi** de çekilir. Türkiye Kupası, 1. Lig, Eredivisie ve Portekiz yok. |
+| Ekstra turnuvalar | Pro ayında **Şampiyonlar Ligi** ve **Avrupa Ligi** de çekilir. **Eredivisie ve Portekiz Ligi** 28 Kasım'da eklendi (2010/11–2025/26). Türkiye Kupası ve 1. Lig yok. |
 | Kadro eşiği | Oyuncu, ligde ya da Avrupa kupalarında **en az 1 dakika** oynadığı takım-sezona aittir. Kaynak maç kadroları (ilk 11, oyuna girenler). Şampiyonlar Ligi ve Avrupa Ligi ayrı düğüm değil, kulübün o sezonuna eklenir. |
 | Altyapı | **Statik site**: önceden üretilmiş JSON + tarayıcıda graf. Sunucu ve veritabanı yok. |
 | Pro plan | **Alındı: 26 Kasım 2026, bitiş 26 Aralık 2026 17:13 (TR).** Günde 7500 istek. Hatırlatmalar 21 ve 25 Aralık 10:00'da. |
-| Sezonlar (Pro) | Büyük 5 lig 2010/11–2025/26, Süper Lig ve Şampiyonlar Ligi 2011/12–2025/26, Avrupa Ligi 2014/15–2025/26 (API bunlardan eskisini vermiyor). Devam eden 2026/27 şimdilik yok. Hepsinde kadro, ilk 11 ve maç olayları var. |
+| Sezonlar (Pro) | Büyük 5 lig, Eredivisie ve Portekiz 2010/11–2025/26, Süper Lig ve Şampiyonlar Ligi 2011/12–2025/26, Avrupa Ligi 2014/15–2025/26 (API bunlardan eskisini vermiyor). Devam eden 2026/27 şimdilik yok. Hepsinde kadro, ilk 11 ve maç olayları var. |
 | Görseller | Takım logosu ve oyuncu fotoğrafı küçültülüp kendi sitemizden sunulur. Yoksa baş harf avatarı kullanılır. Hakkında sayfasında kaynak/telif notu olur. |
 | Tasarım | Logo hazır (taslak B). Site tasarımına henüz başlanmayacak. |
+| Site yapısı (28 Kasım) | Zincir odaklı değil, **futbol mini oyunları**. Ana sayfa "Günün oyunları": dört günlük bulmaca, tek paylaşım. Günlükler tanınmış oyunculardan (ünlülük puanı: dakika, Avrupa sezonları 2 kat) ve en tanınmış kadrolu maçlardan gelir. |
+| Serbest mod kapsamı (28 Kasım) | Dört oyunda da **Takım** (kolay) / **Lig** (orta) / **Tüm futbol** (zor). Seçim oyun başına tarayıcıda hatırlanır. Maç oyunlarında takım listesi en az 20 maçı olan kulüplerle sınırlı (şimdilik 38 kulüp); maç havuzunu büyütmek sonraki iş. |
+| Kadroyu tamamla (28 Kasım) | İlk 11'in 8'i açık, 3 oyuncu (defans, orta saha, forvetten birer) bulunur. Sayı şimdilik sabit. |
 
 ## 2. Mimari
 

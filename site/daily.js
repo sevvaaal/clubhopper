@@ -9,6 +9,12 @@ export { puzzleDate };
 const KEY = "clubhopper:daily:v1";
 const MAX = 4 * 365;
 export const GAMES = ["chain", "career", "lineup", "quiz"];
+export const PAGE = { chain: "chain.html", career: "career.html", lineup: "lineup.html", quiz: "quiz.html" };
+// The first of today's four games not played yet, after `game` in the usual order.
+export function nextDaily(game) {
+  const i = GAMES.indexOf(game);
+  return [...GAMES.slice(i + 1), ...GAMES.slice(0, i)].find((g) => !getDaily(g)) || null;
+}
 
 const read = () => {
   try {
@@ -86,10 +92,11 @@ const TEXT = {
     next: "Sonraki bulmaca", ready: "Yeni bulmaca hazır, yenile",
     share: "Paylaş", copied: "Sonuç panoya kopyalandı", shareFail: "Paylaşılamadı, metni elle kopyalayabilirsin",
     free: "Serbest modda oyna", wait: "Beklemek istemiyorsan", scores: "Tüm skorlar",
+    nextGame: (name) => `Sıradaki günlük oyun: ${name} →`, allDone: "Bugünün dört oyununu da bitirdin. Hepsini paylaş →",
     summary: {
       chain: (r) => r.won ? `${r.links} adımda bağladın (en kısa ${r.best})` : `Pes ettin (en kısa ${r.best} adım)`,
       career: (r) => r.won ? `${r.guesses}. tahminde bildin` : "Oyuncuyu bulamadın",
-      lineup: (r) => `${r.found}/11 oyuncu, ${r.wrong} yanlış, ${r.hints} ipucu`,
+      lineup: (r) => `${r.found}/${r.of || 11} oyuncu, ${r.wrong} yanlış, ${r.hints} ipucu`,
       quiz: (r) => r.won ? `${r.points} puan` : "Maçı bilemedin",
     },
   },
@@ -101,10 +108,11 @@ const TEXT = {
     next: "Next puzzle in", ready: "New puzzle ready, refresh",
     share: "Share", copied: "Result copied to clipboard", shareFail: "Couldn't share, you can copy the text by hand",
     free: "Play free mode", wait: "Don't want to wait", scores: "All scores",
+    nextGame: (name) => `Next daily game: ${name} →`, allDone: "You finished all four of today's games. Share them all →",
     summary: {
       chain: (r) => r.won ? `Linked in ${r.links} (shortest ${r.best})` : `Gave up (shortest ${r.best})`,
       career: (r) => r.won ? `Got it on guess ${r.guesses}` : "Didn't find the player",
-      lineup: (r) => `${r.found}/11 players, ${r.wrong} wrong, ${r.hints} hints`,
+      lineup: (r) => `${r.found}/${r.of || 11} players, ${r.wrong} wrong, ${r.hints} hints`,
       quiz: (r) => r.won ? `${r.points} points` : "Didn't get the match",
     },
   },
@@ -136,8 +144,25 @@ export function resultCard(game, lang, { already = false } = {}) {
       <button type="button" id="go-free" title="${esc(t.wait)}">${t.free}</button>
     </div>
     <p class="share-note" role="status" data-share-note></p>
+    ${nextLink(game, lang)}
     <a class="result-more" href="scores.html">${t.scores}</a>
   </section>`;
+}
+
+function nextLink(game, lang) {
+  const t = TEXT[lang];
+  const next = nextDaily(game);
+  if (next) return `<a class="result-next" href="${PAGE[next]}">${esc(t.nextGame(gameName(next, lang)))}</a>`;
+  return `<a class="result-next" href="./#today">${esc(t.allDone)}</a>`;
+}
+
+// One message for all of today's games, for the home page's share button.
+export function dayShareText(lang, url) {
+  const lines = GAMES.map((g) => {
+    const r = getDaily(g);
+    return `${r ? (r.won ? "🟩" : "🟥") : "⬜"} ${gameName(g, lang)}${r ? `: ${summaryText(r, lang)}` : ""}`;
+  });
+  return [`clubhopper · ${formatDay(puzzleDate())}`, ...lines, url].join("\n");
 }
 
 // Wires the card's countdown and share button; call after it is in the page.

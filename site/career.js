@@ -24,13 +24,16 @@ export function career(graph, pid) {
 }
 
 // Well-known players who moved around: at least `clubs` different clubs.
-export function careerPool(graph, { clubs = 3, size = 1500 } = {}) {
+// `rank` (player id -> score) decides who is best known and who is in at all;
+// by default every player, ranked by minutes.
+export function careerPool(graph, { clubs = 3, size = 1500, rank = graph.minutes } = {}) {
   const out = [];
   for (const pid of graph.playerNodes.keys()) {
+    if (!rank.get(pid)) continue;
     const teams = new Set(graph.playerNodes.get(pid).map((id) => graph.nodes.get(id).team));
     if (teams.size >= clubs) out.push(pid);
   }
-  out.sort((a, b) => graph.minutes.get(b) - graph.minutes.get(a));
+  out.sort((a, b) => rank.get(b) - rank.get(a) || a - b);
   return out.slice(0, size);
 }
 

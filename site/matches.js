@@ -24,10 +24,64 @@ export function formationRows(xi, positions) {
   return rows.filter((r) => r.length);
 }
 
-// A match and one of its two sides for the lineup game.
-export function pickLineup(matches, random) {
+// A match and one of its two sides for the lineup game. With `team`, the
+// side asked about is always that club's.
+export function pickLineup(matches, random, team = null) {
   const match = matches[Math.floor(random() * matches.length)];
-  return { match, side: random() < 0.5 ? 0 : 1 };
+  const side = random() < 0.5 ? 0 : 1;
+  return { match, side: team != null && match.teams.includes(team) ? match.teams.indexOf(team) : side };
+}
+
+// How many of the XI stay hidden for the player to find.
+export const HIDDEN = 3;
+
+// Which players of the XI to hide: one from the back line, one from the
+// middle and one from the front when the formation has them, never the
+// keeper, filled up at random. `rows` comes from formationRows.
+export function hiddenPlayers(rows, random, count = HIDDEN) {
+  const outfield = rows.slice(1);
+  const groups = outfield.length >= 3
+    ? [outfield[0], outfield.slice(1, -1).flat(), outfield[outfield.length - 1]]
+    : outfield;
+  const pick = (list) => list[Math.floor(random() * list.length)];
+  const out = new Set();
+  for (const g of groups) if (g.length && out.size < count) out.add(pick(g)[0]);
+  const rest = outfield.flat().filter(([pid]) => !out.has(pid));
+  while (out.size < count && rest.length) out.add(rest.splice(Math.floor(random() * rest.length), 1)[0][0]);
+  return out;
+}
+
+// ---------- scope and fame ----------
+
+// Matches of a club, a competition or all of them.
+export function matchesInScope(matches, scope) {
+  if (!scope || scope.kind === "all") return matches;
+  if (scope.kind === "team") return matches.filter((m) => m.teams.includes(Number(scope.id)));
+  return matches.filter((m) => m.comp === scope.id);
+}
+
+// Clubs with at least `min` matches, and the competitions that have any.
+export function scopeChoices(matches, min = 20) {
+  const perTeam = new Map();
+  for (const m of matches) for (const t of m.teams) perTeam.set(t, (perTeam.get(t) || 0) + 1);
+  const teams = [...perTeam].filter(([, n]) => n >= min).map(([t]) => t);
+  const comps = new Set(matches.map((m) => m.comp));
+  const order = ["super-lig", "premier-league", "la-liga", "serie-a", "bundesliga", "ligue-1", "eredivisie", "primeira-liga", "champions-league", "europa-league"];
+  return { teams, leagues: order.filter((c) => comps.has(c)) };
+}
+
+// The big four of the Süper Lig: Galatasaray, Fenerbahçe, Beşiktaş, Trabzonspor.
+const BIG_FOUR = new Set([645, 611, 549, 998]);
+
+// The matches with the best-known players on the pitch, for the daily puzzles:
+// the top `size` overall plus the `derbies` best derbies of the Süper Lig's
+// big four, which would rarely make the overall list.
+export function famousMatches(matches, fame, size = 400, derbies = 60) {
+  const score = (m) => m.xi.flat().reduce((sum, [pid]) => sum + (fame.get(pid) || 0), 0);
+  const ranked = matches.map((m) => [m, score(m)]).sort((a, b) => b[1] - a[1] || a[0].id - b[0].id).map(([m]) => m);
+  const out = new Set(ranked.slice(0, size));
+  ranked.filter((m) => m.comp === "super-lig" && m.teams.every((t) => BIG_FOUR.has(t))).slice(0, derbies).forEach((m) => out.add(m));
+  return [...out];
 }
 
 // Quiz: matches with enough going on for the live feed to tell a story.

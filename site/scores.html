@@ -31,7 +31,7 @@
         lead: "Günlük bulmacalardaki sonuçların. Sadece bu tarayıcıda saklanır, hesap yok, hiçbir yere gönderilmez.",
         emptyTitle: "Henüz skor yok",
         empty: "Bir günlük bulmacayı bitirdiğinde sonuçların, serilerin ve rekorların burada birikmeye başlar.",
-        start: "Günün zincirini oyna",
+        start: "Günün oyunlarına git",
         days: "gün oynadın", streak: "günlük seri", best: "en iyi seri",
         played: "Oynandı", won: "Kazanıldı", rate: "Başarı", gStreak: "Seri", notYet: "Henüz oynamadın",
         playGame: "Oyna",
@@ -43,7 +43,7 @@
         lead: "Your daily puzzle results. Stored only in this browser: no account, nothing is sent anywhere.",
         emptyTitle: "No scores yet",
         empty: "Finish a daily puzzle and your results, streaks and records will start piling up here.",
-        start: "Play today's chain",
+        start: "Go to today's games",
         days: "days played", streak: "day streak", best: "best streak",
         played: "Played", won: "Won", rate: "Win rate", gStreak: "Streak", notYet: "Not played yet",
         playGame: "Play",
@@ -64,7 +64,7 @@
       const all = stats();
       if (!all.played) {
         el("app").innerHTML = `<section class="card empty"><h1>${t.emptyTitle}</h1><p>${t.empty}</p>
-          <p><a class="play" href="chain.html">${t.start}</a></p></section>`;
+          <p><a class="play" href="./">${t.start}</a></p></section>`;
         return;
       }
       const today = puzzleDate();
