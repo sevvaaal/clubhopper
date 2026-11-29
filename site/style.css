@@ -21,7 +21,7 @@
   --ink: #1f160e;
   --ink-soft: #5b5446;
   --gold: #e2bd5c;
-  --display: "Bagel Fat One", "Arial Black", sans-serif;
+  --display: "Titan One", "Arial Black", sans-serif; /* has ş and ğ (Bagel Fat One had neither); no capital İ, which the headings don't use */
   --text: "Barlow Condensed", "Arial Narrow", sans-serif;
   /* numbers (scores, clocks, stats): Jersey 10, a pixel face drawn after shirt
      numbers. Its 2 and 8 stay apart, unlike Pixelify Sans, which is kept for the logo.

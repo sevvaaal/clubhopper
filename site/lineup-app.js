@@ -136,7 +136,7 @@ const choices = scopeChoices(data.matches);
 scope = scopeController("lineup", {
   container: el("scope"), data: graph.data, getTeams: () => choices.teams, getLeagues: () => choices.leagues,
   homeLeague: (id) => homeLeague(graph, id), getLang: () => state.lang, onChange: () => newPuzzle(),
-  onEdit: () => modes.edit(), hints: { tr: { team: "O takımın maçlarından.", league: "O ligin maçlarından.", all: "Her ligden büyük maçlar." }, en: { team: "That team's matches.", league: "That league's matches.", all: "Big matches from every league." } },
+  onEdit: () => modes.edit(), hints: { tr: { team: "Seçtiğin takımın maçlarından.", league: "Seçtiğin ligin maçlarından.", all: "Her ligden büyük maçlar." }, en: { team: "That team's matches.", league: "That league's matches.", all: "Big matches from every league." } },
 });
 modes = initModes({ state, scope, layout, onChange: newPuzzle });
 scope.render();
