@@ -7,110 +7,179 @@
   <link rel="icon" href="favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Barlow+Condensed:wght@500;600;700&family=Pixelify+Sans:wght@700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Barlow+Condensed:wght@500;600;700&family=Pixelify+Sans:wght@700&family=Jersey+10&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body class="home">
   <header class="topbar" id="topbar"></header>
 
-  <main>
-    <div class="goalmouth"></div>
-    <section class="daily today" id="today" aria-labelledby="today-title">
-      <h1 id="today-title"></h1>
-      <p class="today-date" id="today-date"></p>
-      <p class="today-lead" id="today-lead"></p>
-      <ol class="today-list" id="today-list"></ol>
-      <div class="today-foot">
-        <span id="today-next"></span>
-        <button type="button" class="play" id="share-day" hidden></button>
+  <div class="hub">
+    <!-- today's four puzzles on an LED screen in the stand (left on wide screens, on top on phones) -->
+    <section class="screen screen-today" id="today" aria-labelledby="today-title">
+      <div class="led">
+        <h1 id="today-title"></h1>
+        <p class="led-sub" id="today-date"></p>
+        <ol class="led-list" id="today-list"></ol>
+        <p class="led-sub led-rule" id="today-next-label"></p>
+        <p class="led-clock" data-countdown id="today-clock"></p>
       </div>
+      <button type="button" class="play" id="share-day" hidden></button>
       <p class="share-note" role="status" id="share-note"></p>
     </section>
-    <h2 class="howto" id="free-title"></h2>
-    <ol class="rods" id="rods"></ol>
-    <div class="goalmouth bottom"></div>
-  </main>
+
+    <main>
+      <div class="goalmouth"></div>
+      <h2 class="howto" id="games-title"></h2>
+      <ol class="grows" id="games"></ol>
+      <div class="goalmouth bottom"></div>
+    </main>
+
+    <!-- your streak on the other screen (right on wide screens, below on phones) -->
+    <section class="screen screen-stats" aria-labelledby="stats-title">
+      <div class="led" id="stats"></div>
+    </section>
+  </div>
 
   <footer class="site-footer" id="footer"></footer>
 
   <script type="module">
-    // The home page is the hub: today's four puzzles (the same for everyone)
-    // and the four games in free play, where you pick a team, a league or all football.
+    // The home page: the four games in the middle, each a rod you pull out to see
+    // how it is played; today's puzzles and your streak on the stand screens.
     import { getLang, el, esc } from "./common.js";
     import { initLayout } from "./layout.js";
-    import { GAMES, PAGE, getDaily, gameName, summaryText, secondsToNext, formatCountdown, formatDay, puzzleDate, dayShareText } from "./daily.js";
+    import { GAMES, PAGE, getDaily, gameName, secondsToNext, formatCountdown, formatDay, puzzleDate, dayShareText, stats, allResults, shiftDay } from "./daily.js";
 
-    // [game, what you do, team colour, men on the rod]
-    const FREE = {
-      tr: [
-        ["chain", "İki oyuncuyu takım arkadaşlarıyla birbirine bağla.", "red", 2],
-        ["career", "Kulüpleri ve sezonları sırayla gör, 6 tahminde oyuncuyu bul.", "blue", 5],
-        ["lineup", "Bir maçın ilk 11'inde eksik 3 oyuncuyu bul.", "red", 5],
-        ["quiz", "Maç canlı anlatılır. Erken bilen çok puan alır.", "blue", 3],
-      ],
-      en: [
-        ["chain", "Link two players through their teammates.", "red", 2],
-        ["career", "See the clubs and seasons in order, name the player in 6 guesses.", "blue", 5],
-        ["lineup", "Find the 3 players missing from a match's starting XI.", "red", 5],
-        ["quiz", "The match is told live. Name it early for more points.", "blue", 3],
-      ],
+    // [how it is played, an example, team colour, men on the rod]
+    const HOW = {
+      tr: {
+        chain: ["İki oyuncu verilir. Takım arkadaşlarının üzerinden birinden ötekine ulaş; zincir ne kadar kısaysa o kadar iyi.", "Arda Turan → Barcelona 15/16 → Neymar → PSG 17/18 → Mbappé", "red", 2],
+        quiz: ["Bir maç dakika dakika anlatılır. Hangi maç olduğunu ne kadar erken bilirsen o kadar çok puan alırsın.", "21' penaltı golü · 44' beraberlik · 67' kafa golü → hangi maç?", "blue", 3],
+        lineup: ["Bir maçın ilk 11'i sahada ama 3 forma boş. Eksik oyuncuları bul; takılırsan ipucu al.", "Sahada 8 isim, 3 boş forma → 9 numara kim?", "red", 5],
+        career: ["Bir oyuncunun kulüpleri ve sezonları sırayla verilir. 6 tahminde kim olduğunu bul.", "Inter → Galatasaray → Nice → kim?", "blue", 5],
+      },
+      en: {
+        chain: ["You get two players. Get from one to the other through teammates; the shorter the chain, the better.", "Arda Turan → Barcelona 15/16 → Neymar → PSG 17/18 → Mbappé", "red", 2],
+        quiz: ["A match is told minute by minute. The earlier you name it, the more points you get.", "21' penalty · 44' equaliser · 67' header → which match?", "blue", 3],
+        lineup: ["A match's starting XI is on the pitch, but 3 shirts are empty. Find the missing players; take a hint if you're stuck.", "8 names on the pitch, 3 empty shirts → who wore 9?", "red", 5],
+        career: ["A player's clubs and seasons are shown in order. Name the player in 6 guesses.", "Inter → Galatasaray → Nice → who?", "blue", 5],
+      },
     };
     const TEXT = {
       tr: {
-        today: "Günün oyunları", play: "Oyna", see: "Sonucu gör",
-        lead: "Her gün dört bulmaca, herkese aynı. Tanınmış oyuncular ve büyük maçlar.",
+        today: "Günün oyunları", games: "Oyunlar", how: "Nasıl oynanır", howTitle: (g) => `${g} · nasıl oynanır?`,
+        daily: "Günlük", result: "Sonucu gör", free: "Serbest", nextUp: "sıradaki",
         next: "Yeni bulmacalar", share: "Günü paylaş", copied: "Sonuç panoya kopyalandı", shareFail: "Paylaşılamadı",
-        free: "Serbest oyna", scopes: "Takım, lig ya da tüm futbol",
         progress: (n) => `${n}/4 bitti`,
+        short: { chain: (r) => r.won ? `${r.links} adım` : "pes", quiz: (r) => r.won ? `${r.points} puan` : "bilemedin", lineup: (r) => `${r.found}/${r.of || 11}`, career: (r) => r.won ? `${r.guesses}. tahmin` : "bilemedin" },
+        streak: "Serin", days: "gün", week: "Son 7 gün", best: "En iyi seri", rate: "Kazanma", all: "Tüm skorlar ▸",
+        empty: "İlk oyununu oynadığın gün serin başlar.",
       },
       en: {
-        today: "Today's games", play: "Play", see: "See result",
-        lead: "Four puzzles a day, the same for everyone. Well-known players and big matches.",
+        today: "Today's games", games: "Games", how: "How to play", howTitle: (g) => `${g} · how to play`,
+        daily: "Daily", result: "See result", free: "Free play", nextUp: "next",
         next: "New puzzles in", share: "Share the day", copied: "Result copied to clipboard", shareFail: "Couldn't share",
-        free: "Free play", scopes: "Team, league or all football",
         progress: (n) => `${n}/4 done`,
+        short: { chain: (r) => r.won ? `${r.links} links` : "gave up", quiz: (r) => r.won ? `${r.points} pts` : "missed", lineup: (r) => `${r.found}/${r.of || 11}`, career: (r) => r.won ? `guess ${r.guesses}` : "missed" },
+        streak: "Streak", days: "days", week: "Last 7 days", best: "Best streak", rate: "Won", all: "All scores ▸",
+        empty: "Your streak starts the day you play your first game.",
       },
     };
 
     let lang = getLang();
-    const render = () => {
+
+    // The left screen: today's four games, the countdown and the share button.
+    function renderToday() {
       const t = TEXT[lang];
-      document.documentElement.lang = lang;
-      el("today-title").textContent = t.today;
       const done = GAMES.filter((g) => getDaily(g)).length;
-      el("today-lead").textContent = t.lead;
-      el("today-date").textContent = `${formatDay(puzzleDate())} · ${t.progress(done)}`;
-      // The first game not played yet is the one to play next: it alone gets the red button.
       const next = GAMES.find((g) => !getDaily(g));
-      const blurb = Object.fromEntries(FREE[lang].map(([g, text]) => [g, text]));
-      el("today-list").innerHTML = GAMES.map((g, i) => {
+      el("today-title").textContent = t.today;
+      el("today-date").textContent = `${formatDay(puzzleDate())} · ${t.progress(done)}`;
+      el("today-list").innerHTML = GAMES.map((g) => {
         const r = getDaily(g);
-        return `<li class="${r ? (r.won ? "is-won" : "is-lost") : g === next ? "is-next" : "is-open"}">
-          <a href="${PAGE[g]}">
-            <span class="mark" aria-hidden="true">${r ? (r.won ? "✓" : "✕") : i + 1}</span>
-            <span class="what"><b>${esc(gameName(g, lang))}</b><small>${esc(r ? summaryText(r, lang) : blurb[g])}</small></span>
-            <span class="go">${r ? t.see : t.play}</span>
-          </a></li>`;
+        const cls = r ? (r.won ? "is-won" : "is-lost") : g === next ? "is-next" : "";
+        const mark = r ? (r.won ? "✓" : "✕") : g === next ? "▸" : "";
+        return `<li class="${cls}"><a href="${PAGE[g]}"><i aria-hidden="true">${mark}</i><span>${esc(gameName(g, lang))}</span><em>${r ? esc(t.short[g](r)) : g === next ? t.nextUp : ""}</em></a></li>`;
       }).join("");
-      el("today-next").innerHTML = `${t.next} <b data-countdown>${formatCountdown(secondsToNext())}</b>`;
+      el("today-next-label").textContent = t.next;
+      el("today-clock").textContent = formatCountdown(secondsToNext());
       el("share-day").textContent = t.share;
       el("share-day").hidden = done === 0;
-      el("free-title").textContent = t.free;
-      el("rods").innerHTML = FREE[lang].map(([g, text, team, men]) => `
-        <li class="${team}"><a href="${PAGE[g]}?mode=free">
-          <span class="rod"></span>
-          <span class="men">${'<i class="man"></i>'.repeat(men)}</span>
-          <span class="label"><b>${esc(gameName(g, lang))}</b><small>${esc(text)}</small><em>${t.scopes}</em></span>
-        </a></li>`).join("");
-    };
-    initLayout((next) => { lang = next; render(); });
+    }
+
+    // The middle: one rod per game. The rod carries the game's name and, further
+    // along, how it is played; a click pulls it out sideways.
+    function renderGames() {
+      const t = TEXT[lang];
+      const next = GAMES.find((g) => !getDaily(g));
+      el("games-title").textContent = t.games;
+      el("games").innerHTML = GAMES.map((g, i) => {
+        const [how, example, team, men] = HOW[lang][g];
+        const r = getDaily(g);
+        const name = esc(gameName(g, lang));
+        const daily = r ? `<a class="btn ink" href="${PAGE[g]}">${t.result}</a>` : `<a class="btn${g === next ? "" : " chalk"}" href="${PAGE[g]}">${t.daily}</a>`;
+        const mark = r ? `<i class="done ${r.won ? "is-won" : "is-lost"}" aria-hidden="true">${r.won ? "✓" : "✕"}</i>` : "";
+        return `<li class="grow ${team}${i % 2 ? " flip" : ""}">
+          <div class="lane"><div class="rod-track">
+            <div class="side how-side"><i class="rod-bar"></i>
+              <div class="explain"><b>${t.howTitle(name)}</b>
+                <div><p>${esc(how)}</p><p class="ex">${esc(example)}</p></div>
+                <div class="btns">${daily}<a class="btn blue" href="${PAGE[g]}?mode=free">${t.free}</a></div>
+              </div></div>
+            <div class="side face-side"><i class="rod-bar"></i>
+              <span class="men">${'<i class="man"></i>'.repeat(men)}</span>
+              <button type="button" class="glabel" aria-expanded="false">${mark}<b>${name}</b><small>${t.how}</small></button>
+            </div>
+          </div></div>
+        </li>`;
+      }).join("");
+    }
+
+    // The right screen: the streak and the last seven days, from this browser's results.
+    function renderStats() {
+      const t = TEXT[lang];
+      const s = stats();
+      const today = puzzleDate();
+      const results = allResults();
+      const week = Array.from({ length: 7 }, (_, i) => shiftDay(today, i - 6)).map((day) => {
+        const list = results.filter((r) => r.date === day);
+        const cls = !list.length ? "" : list.some((r) => r.won) ? "g" : "r";
+        return `<i class="sq ${cls}${day === today ? " today" : ""}" title="${formatDay(day)}">${list.length || ""}</i>`;
+      }).join("");
+      const rate = lang === "tr" ? `%${s.winRate}` : `${s.winRate}%`;
+      el("stats").innerHTML = `
+        <h2 id="stats-title">${t.streak}</h2>
+        <p class="led-big">${s.currentStreak}<small> ${t.days}</small></p>
+        <p class="led-sub">${t.week}</p>
+        <div class="led-week">${week}</div>
+        ${s.played ? `<p class="led-line"><span>${t.best}</span><span>${s.bestStreak}</span></p>
+        <p class="led-line"><span>${t.rate}</span><span>${rate}</span></p>` : `<p class="led-sub">${t.empty}</p>`}
+        <a class="led-link" href="scores.html">${t.all}</a>`;
+    }
+
+    const render = () => { document.documentElement.lang = lang; renderToday(); renderGames(); renderStats(); };
+    initLayout((nextLang) => { lang = nextLang; render(); });
     render();
+
+    // Pulling a rod out. Only one rod is out at a time.
+    const games = el("games");
+    const setOpen = (row) => games.querySelectorAll(".grow").forEach((r) => {
+      r.classList.toggle("open", r === row);
+      r.querySelector(".glabel").setAttribute("aria-expanded", String(r === row));
+    });
+    // Only a click (or tap) pulls a rod out; moving the mouse over the table does
+    // nothing. Clicking it again, anywhere off the rods, or Esc pushes it back.
+    games.addEventListener("click", (e) => {
+      if (e.target.closest("a")) return;
+      const row = e.target.closest(".grow");
+      if (row) setOpen(row.classList.contains("open") ? null : row);
+    });
+    document.addEventListener("click", (e) => { if (!games.contains(e.target)) setOpen(null); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") setOpen(null); });
 
     setInterval(() => {
       const s = secondsToNext();
-      const clock = document.querySelector("[data-countdown]");
       if (s <= 0) location.reload();
-      else if (clock) clock.textContent = formatCountdown(s);
+      else el("today-clock").textContent = formatCountdown(s);
     }, 1000);
 
     el("share-day").onclick = async () => {

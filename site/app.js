@@ -1,5 +1,5 @@
 import { buildGraph, teamSeasons, squad, makePuzzle, rng, pathLength, dailyChainOptions } from "./chain.js";
-import { puzzleDate, getLang, el, esc, avatar } from "./common.js";
+import { puzzleDate, getLang, el, esc, avatar, playCols } from "./common.js";
 import { initLayout } from "./layout.js";
 import { getDaily, recordDaily, resultCard, wireResultCard } from "./daily.js";
 import { famous, scopePlayers, scopeMinutes, scopeController, homeLeague, LEAGUES } from "./scope.js";
@@ -101,8 +101,8 @@ function render() {
   const done = won || state.gaveUp;
 
   const who = (pid) => `${playerPic(pid)} ${esc(playerName(pid))}`;
-  let html = `<div class="goal">${T.goal(who(start), who(target))}<br><small>${T.best(best)}</small></div>`;
-  html += chainHtml(state.chain, true);
+  const left = `<div class="goal">${T.goal(who(start), who(target))}<br><small>${T.best(best)}</small></div>` + chainHtml(state.chain, true);
+  let html = "";
 
   if (won) {
     html += `<p class="won">${T.won(pathLength(state.chain), best)}</p><p>${T.solution}</p>${chainHtml(solution)}`;
@@ -122,6 +122,7 @@ function render() {
   if (!done) html += `<button id="give-up">${T.giveUp}</button> `;
   if (done && state.mode === "free") html += `<button id="again">${T.again}</button>`;
   html += `</p>`;
+  html = playCols(left, html);
   const finishedDaily = done && state.mode === "daily";
   if (finishedDaily) {
     recordDaily("chain", { won, links: pathLength(state.chain), best });

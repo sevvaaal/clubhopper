@@ -12,11 +12,11 @@ import { getDaily } from "./daily.js";
 // The home page collects today's four puzzles; the game links in the menu
 // open free play, where the scope (team / league / all football) is picked. [href, games whose pending daily puts a dot on it, label, pages it covers]
 const NAV = [
-  ["./", ["chain", "career", "lineup", "quiz"], { tr: "Bugün", en: "Today" }, ["index.html"]],
+  ["./", ["chain", "quiz", "lineup", "career"], { tr: "Bugün", en: "Today" }, ["index.html"]],
   ["chain.html?mode=free", [], { tr: "Zincir", en: "Chain" }, ["chain.html"]],
-  ["career.html?mode=free", [], { tr: "Kariyer", en: "Career" }, ["career.html"]],
-  ["lineup.html?mode=free", [], { tr: "İlk 11", en: "Lineup" }, ["lineup.html"]],
   ["quiz.html?mode=free", [], { tr: "Maç quiz'i", en: "Match quiz" }, ["quiz.html"]],
+  ["lineup.html?mode=free", [], { tr: "İlk 11", en: "Lineup" }, ["lineup.html"]],
+  ["career.html?mode=free", [], { tr: "Kariyer", en: "Career" }, ["career.html"]],
   ["scores.html", [], { tr: "Skorlar", en: "Scores" }, ["scores.html"]],
 ];
 const TEXT = {
@@ -68,7 +68,7 @@ export function initLayout(onLang = () => {}) {
   const render = () => {
     const t = TEXT[lang];
     const pending = (games) => games.some((g) => !getDaily(g));
-    const anyPending = pending(["chain", "career", "lineup", "quiz"]);
+    const anyPending = pending(["chain", "quiz", "lineup", "career"]);
     top.innerHTML = `
       <a class="brand" href="./" aria-label="Clubhopper"><img src="logo.svg" alt=""><span>clubhopper</span></a>
       <button class="menu-toggle" type="button" aria-expanded="${open}" aria-controls="main-menu" aria-label="${open ? t.close : t.menu}">

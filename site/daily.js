@@ -8,7 +8,7 @@ export { puzzleDate };
 
 const KEY = "clubhopper:daily:v1";
 const MAX = 4 * 365;
-export const GAMES = ["chain", "career", "lineup", "quiz"];
+export const GAMES = ["chain", "quiz", "lineup", "career"];
 export const PAGE = { chain: "chain.html", career: "career.html", lineup: "lineup.html", quiz: "quiz.html" };
 // The first of today's four games not played yet, after `game` in the usual order.
 export function nextDaily(game) {
@@ -27,7 +27,7 @@ const write = (list) => {
 };
 
 
-const shift = (date, days) => {
+export const shiftDay = (date, days) => {
   const [y, m, d] = date.split("-").map(Number);
   return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
 };
@@ -59,10 +59,10 @@ export function recordDaily(game, result, date = puzzleDate()) {
 function streaks(dates, today) {
   const set = new Set(dates);
   let current = 0;
-  for (let day = set.has(today) ? today : shift(today, -1); set.has(day); day = shift(day, -1)) current++;
+  for (let day = set.has(today) ? today : shiftDay(today, -1); set.has(day); day = shiftDay(day, -1)) current++;
   let best = 0, run = 0, prev = null;
   for (const day of [...set].sort()) {
-    run = prev && shift(prev, 1) === day ? run + 1 : 1;
+    run = prev && shiftDay(prev, 1) === day ? run + 1 : 1;
     best = Math.max(best, run);
     prev = day;
   }

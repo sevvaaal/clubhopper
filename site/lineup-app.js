@@ -1,4 +1,4 @@
-import { el, esc, getLang, setLang, loadGraph, loadJson, avatar, flag, initials, dottedInitials, seasonLabel, dailySeed, rng, playerIndex, playerSearch } from "./common.js";
+import { el, esc, getLang, setLang, loadGraph, loadJson, avatar, flag, initials, dottedInitials, seasonLabel, dailySeed, rng, playerIndex, playerSearch, playCols } from "./common.js";
 import { initLayout } from "./layout.js";
 import { getDaily, recordDaily, resultCard, wireResultCard } from "./daily.js";
 import { formationRows, pickLineup, hiddenPlayers, HIDDEN, matchesInScope, scopeChoices, famousMatches } from "./matches.js";
@@ -86,12 +86,13 @@ function render() {
     return `<button class="spot" data-hint="${pid}"><span class="shirt">${num ?? "?"}</span><span class="name">${hint}</span></button>`;
   }).join("")}</div>`).join("")}</div>`;
 
-  html += `<p><b>${t.found(state.found.size)}</b> · <small>${t.stats(state.wrong, state.hinted.size)}</small></p>`;
-  if (won) html += `<p class="won">${t.won}</p>`;
+  let move = `<p><b>${t.found(state.found.size)}</b> · <small>${t.stats(state.wrong, state.hinted.size)}</small></p>`;
+  if (won) move += `<p class="won">${t.won}</p>`;
   if (!done) {
-    html += `<p class="msg">${state.msg}</p><div id="search"></div><p><small>${t.hintTip}</small></p><p><button id="give-up">${t.giveUp}</button></p>`;
+    move += `<p class="msg">${state.msg}</p><div id="search"></div><p><small>${t.hintTip}</small></p><p><button id="give-up">${t.giveUp}</button></p>`;
   }
-  if (done && state.mode === "free") html += `<p><button id="again">${t.again}</button></p>`;
+  if (done && state.mode === "free") move += `<p><button id="again">${t.again}</button></p>`;
+  html = playCols(html, move);
   const finishedDaily = done && state.mode === "daily";
   if (finishedDaily) {
     recordDaily("lineup", { won, found: state.found.size, of: state.hidden.size, wrong: state.wrong, hints: state.hinted.size });

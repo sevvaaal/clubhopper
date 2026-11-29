@@ -1,4 +1,4 @@
-import { el, esc, getLang, setLang, loadGraph, loadJson, avatar, seasonLabel, dailySeed, rng } from "./common.js";
+import { el, esc, getLang, setLang, loadGraph, loadJson, avatar, seasonLabel, dailySeed, rng, playCols } from "./common.js";
 import { initLayout } from "./layout.js";
 import { getDaily, recordDaily, resultCard, wireResultCard } from "./daily.js";
 import { quizPool, quizOptions, matchFeed, quizPoints, matchesInScope, scopeChoices, famousMatches } from "./matches.js";
@@ -173,14 +173,15 @@ function render() {
   if (!state.done) {
     html += `<p class="feed-controls"><button id="pause">${state.paused ? t.resume : t.pause}</button> <button id="speed">${state.fast ? t.slow : t.fast}</button></p>`;
   }
-  html += `<p><b>${t.ask}</b></p><div class="options">${state.options.map((o) => {
+  let move = `<p><b>${t.ask}</b></p><div class="options">${state.options.map((o) => {
     const cls = state.wrong.has(o.id) ? "wrong" : state.done && o === m ? "right" : "";
     const off = state.done || state.wrong.has(o.id) ? " disabled" : "";
     return `<button class="${cls}" data-pick="${o.id}"${off}>${avatar(graph.data, "teams", o.teams[0])} ${teamName(o.teams[0])} – ${teamName(o.teams[1])} ${avatar(graph.data, "teams", o.teams[1])}</button>`;
   }).join("")}</div>`;
-  if (state.done && state.won) html += `<p class="won">${t.won(points())}</p>`;
-  else if (state.done) html += `<p>${t.lost} <b>${teamName(m.teams[0])} ${m.goals[0]}–${m.goals[1]} ${teamName(m.teams[1])}</b></p>`;
-  if (state.done && state.mode === "free") html += `<p><button id="again">${t.again}</button></p>`;
+  if (state.done && state.won) move += `<p class="won">${t.won(points())}</p>`;
+  else if (state.done) move += `<p>${t.lost} <b>${teamName(m.teams[0])} ${m.goals[0]}–${m.goals[1]} ${teamName(m.teams[1])}</b></p>`;
+  if (state.done && state.mode === "free") move += `<p><button id="again">${t.again}</button></p>`;
+  html = playCols(html, move);
   const finishedDaily = state.done && state.mode === "daily";
   if (finishedDaily) {
     recordDaily("quiz", { won: state.won, points: state.won ? points() : 0, wrong: state.wrong.size });

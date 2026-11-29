@@ -1,4 +1,4 @@
-import { el, esc, getLang, setLang, loadGraph, loadJson, avatar, flag, initials, dottedInitials, seasonLabel, dailySeed, rng, playerIndex, playerSearch } from "./common.js";
+import { el, esc, getLang, setLang, loadGraph, loadJson, avatar, flag, initials, dottedInitials, seasonLabel, dailySeed, rng, playerIndex, playerSearch, playCols } from "./common.js";
 import { initLayout } from "./layout.js";
 import { getDaily, recordDaily, resultCard, wireResultCard } from "./daily.js";
 import { career, careerPool, pickPlayer, MAX_GUESSES, HINTS } from "./career.js";
@@ -92,14 +92,16 @@ function render() {
   if (shown) {
     html += `<ul class="hints">${HINTS.slice(0, shown).map((h) => `<li>${t.hint[h]}: <b>${hintValue(h)}</b></li>`).join("")}</ul>`;
   }
+  let move = "";
   if (wrong.length) {
-    html += `<p class="guesses">${t.wrongs} ${wrong.map((g) => esc(graph.data.players[g].name)).join(", ")}</p>`;
+    move += `<p class="guesses">${t.wrongs} ${wrong.map((g) => esc(graph.data.players[g].name)).join(", ")}</p>`;
   }
   const who = `${avatar(graph.data, "players", state.answer)} <b>${esc(graph.data.players[state.answer].name)}</b>`;
-  if (won) html += `<p class="won">${t.won(state.guesses.length)}</p><p>${who}</p>`;
-  else if (state.done) html += `<p>${t.lost} ${who}</p>`;
-  else html += `<div id="search"></div><p><small>${t.left(MAX_GUESSES - state.guesses.length)}</small> <button id="give-up">${t.giveUp}</button></p>`;
-  if (state.done && state.mode === "free") html += `<p><button id="again">${t.again}</button></p>`;
+  if (won) move += `<p class="won">${t.won(state.guesses.length)}</p><p>${who}</p>`;
+  else if (state.done) move += `<p>${t.lost} ${who}</p>`;
+  else move += `<div id="search"></div><p><small>${t.left(MAX_GUESSES - state.guesses.length)}</small> <button id="give-up">${t.giveUp}</button></p>`;
+  if (state.done && state.mode === "free") move += `<p><button id="again">${t.again}</button></p>`;
+  html = playCols(html, move);
   const finishedDaily = state.done && state.mode === "daily";
   if (finishedDaily) {
     recordDaily("career", { won, guesses: state.guesses.length });

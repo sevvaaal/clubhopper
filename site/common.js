@@ -119,3 +119,8 @@ export function playerSearch(container, graph, index, onPick, placeholder) {
   });
   input.focus();
 }
+
+// Game pages on wide screens: the state of the puzzle on the left, your move on
+// the right (style.css puts them side by side from 1200px; on phones they stack).
+export const playCols = (state, move) =>
+  `<div class="play-cols"><div class="play-state">${state}</div><div class="play-move">${move}</div></div>`;
