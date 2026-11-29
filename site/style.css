@@ -605,33 +605,49 @@ main .explain p.ex { margin-top: 4px; font-size: 16px; font-weight: 700; color: 
   .hub > main { grid-column: 1 / -1; order: -1; }
   .hub .screen { max-width: none; margin: 0; }
 }
-/* Phones: a narrower table so the stadium shows around it, and small screens under it. */
+.strip, .strip-note { display: none; }
+/* Phones: one LED strip on top, then a wider, shorter table; the two screens are left out. */
 @media (max-width: 560px) {
-  .home main { margin: 14px 30px 0; }
-  .grow { height: 150px; }
-  .glabel { top: 10px; padding: 5px 14px 7px; }
-  .hub { gap: 26px 10px; }
-  .hub .screen-today { margin-left: 18px; }
-  .hub .screen-stats { margin-right: 18px; }
-  .led { padding: 7px 8px 9px; box-shadow: 0 0 0 4px #22252b, 0 0 0 6px #3a3f48, 0 8px 12px rgba(0,0,0,.6); }
-  .led::after { background-size: 3px 3px; }
-  .led h1, .led h2 { font-size: 14px; }
-  .led-sub { font-size: 12px; margin-top: 2px !important; }
-  .led-list { gap: 2px; margin-top: 6px; }
-  .led-list a { font-size: 13px; gap: 5px; }
-  .led-list i { width: 12px; height: 12px; font-size: 10px; }
-  .led-list em { font-size: 11px; }
-  .led-rule { margin-top: 6px !important; padding-top: 4px; border-top-width: 1px; }
-  .led-clock { font-size: 26px; }
-  .led-big { font-size: 38px; }
-  .led-big small { font-size: 15px; }
-  .led-week { gap: 2px; margin: 3px 0 6px; }
-  .led-week .sq { font-size: 10px; }
-  .led-week .sq.today { outline-width: 1px; outline-offset: 1px; }
-  .led-line { font-size: 13px; }
-  .led-line + .led-line { margin-top: 2px; }
-  .led-link { font-size: 12px; margin-top: 6px; }
-  .screen .play { font-size: 14px; padding: 5px 10px; margin-top: 12px; }
+  .hub { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .hub .screen { display: none; }
+  .strip { display: block; order: -3; margin: 4px 6px 6px; }
+  .strip-note { order: -2; text-align: center; }
+  .strip-note:not(:empty) { display: block; margin: 0 0 4px; }
+  .hub > main { order: -1; }
+  .strip .led { padding: 8px 10px 9px; box-shadow: 0 0 0 4px #22252b, 0 0 0 6px #3a3f48, 0 8px 14px rgba(0,0,0,.6); }
+  .strip .led::after { background-size: 3px 3px; }
+  .strip-games { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 4px; }
+  .strip-games a { display: flex; align-items: center; gap: 4px; font-size: 17px; line-height: 1.1; color: #f5efd8; text-decoration: none; white-space: nowrap; }
+  .strip-games i { width: 14px; height: 14px; flex: none; display: grid; place-items: center; border-radius: 2px; background: #2a2a38; color: #07060d; font-style: normal; font-size: 12px; }
+  .strip-games .is-won i { background: #39c060; }
+  .strip-games .is-lost i { background: #e0453a; }
+  .strip-games .is-next a { color: #ffcf5a; }
+  .strip-games .is-next i { background: #ffcf5a; }
+  .strip-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 7px; padding-top: 6px; border-top: 1px dashed #3a3020; }
+  .strip-clock { font-size: 26px; line-height: 1; color: #7ce0ff; letter-spacing: .03em; }
+  .strip-share { position: relative; z-index: 1; font: 400 16px/1 var(--num); color: #07060d; background: #ffcf5a; border: 0; border-radius: 3px; padding: 3px 8px; }
+  .strip-streak { position: relative; z-index: 1; display: flex; align-items: center; gap: 6px; font-size: 17px; color: #f5efd8; text-decoration: none; }
+  .strip-streak b { font-weight: 400; font-size: 24px; line-height: 1; color: #ffcf5a; }
+  .strip-week { display: flex; gap: 2px; }
+  .strip-week i { width: 9px; height: 9px; border-radius: 1px; background: #2a2a38; }
+  .strip-week i.g { background: #39c060; }
+  .strip-week i.r { background: #e0453a; }
+  .strip-week i.today { outline: 1px solid #f5efd8; outline-offset: 1px; }
+
+  /* the table: nearly full width, shorter rows, smaller men, one-line names */
+  .home main { margin: 14px 4px 0; }
+  .home main::after { width: 110px; height: 110px; margin: -55px 0 0 -55px; }
+  .goalmouth { height: 30px; }
+  .howto { margin: 4px 0 2px; font-size: 20px; }
+  .grow { height: 108px; }
+  .rod-bar { top: 74%; height: 10px; margin-top: -5px; }
+  .men { top: 74%; transform: translateY(-13px); }
+  .man { width: 22px; height: 38px; }
+  .glabel { top: 6px; padding: 4px 12px 6px; display: flex; align-items: baseline; gap: 6px; }
+  .glabel b { font-size: 19px; }
+  .glabel small { margin: 0; font-size: 0; }
+  .glabel small::after, .flip .glabel small::before { font-size: 16px; }
+  .glabel .done { top: -8px; right: -8px; width: 20px; height: 20px; font-size: 14px; }
 }
 /* Wide screens: the two screens stand in the crowd on either side of the table
    (from 1400px, so the screens keep clear of the window edge). */
@@ -662,11 +678,10 @@ main .explain p.ex { margin-top: 4px; font-size: 16px; font-weight: 700; color: 
   .footer-brand small { display: none; }
   /* phones: taller rows so the explanation fits, buttons side by side under it */
   .grow { transition: height .4s ease; }
-  .grow.open, .grow:has(.explain:focus-within) { height: 262px; }
+  .grow.open, .grow:has(.explain:focus-within) { height: 248px; }
   .explain { left: 10px; right: 10px; grid-template-columns: 1fr; padding: 10px 12px 12px; }
   .explain .btns { flex-direction: row; }
   .explain .btn { flex: 1; }
-  .glabel b { font-size: 22px; }
   .spot { width: 68px; font-size: 13px; }
 }
 

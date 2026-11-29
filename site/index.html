@@ -14,6 +14,10 @@
   <header class="topbar" id="topbar"></header>
 
   <div class="hub">
+    <!-- phones: today's games, the countdown and the streak on one LED strip above the table -->
+    <section class="strip" id="strip" aria-label="Bugün"></section>
+    <p class="share-note strip-note" role="status" id="strip-note"></p>
+
     <!-- today's four puzzles on an LED screen in the stand (left on wide screens, on top on phones) -->
     <section class="screen screen-today" id="today" aria-labelledby="today-title">
       <div class="led">
@@ -70,6 +74,7 @@
         daily: "Günlük", result: "Sonucu gör", free: "Serbest", nextUp: "sıradaki",
         next: "Yeni bulmacalar", share: "Günü paylaş", copied: "Sonuç panoya kopyalandı", shareFail: "Paylaşılamadı",
         progress: (n) => `${n}/4 bitti`,
+        shortName: { chain: "Zincir", quiz: "Maç quizi", lineup: "İlk 11", career: "Kariyer" }, streakShort: "Seri", shareShort: "Paylaş",
         short: { chain: (r) => r.won ? `${r.links} adım` : "pes", quiz: (r) => r.won ? `${r.points} puan` : "bilemedin", lineup: (r) => `${r.found}/${r.of || 11}`, career: (r) => r.won ? `${r.guesses}. tahmin` : "bilemedin" },
         streak: "Serin", days: "gün", week: "Son 7 gün", best: "En iyi seri", rate: "Kazanma", all: "Tüm skorlar ▸",
         empty: "İlk oyununu oynadığın gün serin başlar.",
@@ -79,6 +84,7 @@
         daily: "Daily", result: "See result", free: "Free play", nextUp: "next",
         next: "New puzzles in", share: "Share the day", copied: "Result copied to clipboard", shareFail: "Couldn't share",
         progress: (n) => `${n}/4 done`,
+        shortName: { chain: "Chain", quiz: "Quiz", lineup: "Lineup", career: "Career" }, streakShort: "Streak", shareShort: "Share",
         short: { chain: (r) => r.won ? `${r.links} links` : "gave up", quiz: (r) => r.won ? `${r.points} pts` : "missed", lineup: (r) => `${r.found}/${r.of || 11}`, career: (r) => r.won ? `guess ${r.guesses}` : "missed" },
         streak: "Streak", days: "days", week: "Last 7 days", best: "Best streak", rate: "Won", all: "All scores ▸",
         empty: "Your streak starts the day you play your first game.",
@@ -102,6 +108,7 @@
       }).join("");
       el("today-next-label").textContent = t.next;
       el("today-clock").textContent = formatCountdown(secondsToNext());
+      renderStrip();
       el("share-day").textContent = t.share;
       el("share-day").hidden = done === 0;
     }
@@ -156,6 +163,34 @@
         <a class="led-link" href="scores.html">${t.all}</a>`;
     }
 
+    // Phones: the same as both screens, squeezed onto one strip.
+    function renderStrip() {
+      const t = TEXT[lang];
+      const next = GAMES.find((g) => !getDaily(g));
+      const done = GAMES.filter((g) => getDaily(g)).length;
+      const s = stats();
+      const today = puzzleDate();
+      const results = allResults();
+      const week = Array.from({ length: 7 }, (_, i) => shiftDay(today, i - 6)).map((day) => {
+        const list = results.filter((r) => r.date === day);
+        return `<i class="${!list.length ? "" : list.some((r) => r.won) ? "g" : "r"}${day === today ? " today" : ""}"></i>`;
+      }).join("");
+      el("strip").setAttribute("aria-label", t.today);
+      el("strip").innerHTML = `<div class="led">
+        <ol class="strip-games">${GAMES.map((g) => {
+          const r = getDaily(g);
+          const cls = r ? (r.won ? "is-won" : "is-lost") : g === next ? "is-next" : "";
+          const mark = r ? (r.won ? "✓" : "✕") : g === next ? "▸" : "";
+          return `<li class="${cls}"><a href="${PAGE[g]}" title="${esc(gameName(g, lang))}"><i aria-hidden="true">${mark}</i>${esc(t.shortName[g])}</a></li>`;
+        }).join("")}</ol>
+        <div class="strip-foot">
+          <span class="strip-clock" data-countdown>${formatCountdown(secondsToNext())}</span>
+          ${done ? `<button type="button" class="strip-share" data-share-day>${t.shareShort}</button>` : ""}
+          <a class="strip-streak" href="scores.html">${t.streakShort} <b>${s.currentStreak}</b><span class="strip-week" aria-hidden="true">${week}</span></a>
+        </div>
+      </div>`;
+    }
+
     const render = () => { document.documentElement.lang = lang; renderToday(); renderGames(); renderStats(); };
     initLayout((nextLang) => { lang = nextLang; render(); });
     render();
@@ -179,20 +214,24 @@
     setInterval(() => {
       const s = secondsToNext();
       if (s <= 0) location.reload();
-      else el("today-clock").textContent = formatCountdown(s);
+      else document.querySelectorAll("[data-countdown]").forEach((c) => { c.textContent = formatCountdown(s); });
     }, 1000);
 
-    el("share-day").onclick = async () => {
+    // The copy note shows under whichever share button is on screen.
+    const note = (text) => { el("share-note").textContent = text; el("strip-note").textContent = text; };
+    const shareDay = async () => {
       const t = TEXT[lang];
       const text = dayShareText(lang, location.origin + location.pathname.replace(/index\.html$/, ""));
       try {
         if (navigator.share) { await navigator.share({ text }); return; }
         await navigator.clipboard.writeText(text);
-        el("share-note").textContent = t.copied;
+        note(t.copied);
       } catch (err) {
-        if (err?.name !== "AbortError") el("share-note").textContent = t.shareFail;
+        if (err?.name !== "AbortError") note(t.shareFail);
       }
     };
+    el("share-day").onclick = shareDay;
+    el("strip").addEventListener("click", (e) => { if (e.target.closest("[data-share-day]")) shareDay(); });
   </script>
 </body>
 </html>
