@@ -497,6 +497,10 @@ main .result-card .next button { background: var(--blue); color: #fff; }
 .records tr.is-won td:last-child { font-weight: 700; }
 
 /* ---------- home: the four games are rods across the felt ---------- */
+/* index.html draws the hub with JavaScript; until then it stays out of sight
+   (only the stadium shows), then fades in, so a reload never flashes an empty table */
+.hub { transition: opacity .25s ease; }
+.hub:not(.is-ready) { opacity: 0; }
 .home main { padding: 0; overflow: visible; }
 .home main::before { /* halfway line */
   content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 4px solid rgba(242,245,234,.85);

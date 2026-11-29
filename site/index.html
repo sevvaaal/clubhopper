@@ -194,6 +194,8 @@
     const render = () => { document.documentElement.lang = lang; renderToday(); renderGames(); renderStats(); };
     initLayout((nextLang) => { lang = nextLang; render(); });
     render();
+    // The hub stays hidden until it has been drawn, so a reload never shows the empty table.
+    document.querySelector(".hub").classList.add("is-ready");
 
     // Pulling a rod out. Only one rod is out at a time.
     const games = el("games");
