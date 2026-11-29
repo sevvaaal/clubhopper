@@ -48,21 +48,19 @@ const here = () => state.chain[state.chain.length - 1];
 
 // Free play by scope:
 // - team (easy): one end is a regular of that club, the other a well-known player; 2+ links
-// - league (medium): both ends are regulars of that league; 3+ links
+// - league (medium): one end is a regular of that league, the other a well-known player; 3+ links
 // - all (hard): any of the 1000 best-known players; 3+ links
 function puzzleOptions() {
   if (state.mode === "daily") return dailyChainOptions(graph);
   const s = scope.get();
   if (s.kind === "team") return { first: scopePlayers(graph, s, 30), second: famous(graph, 300), minLinks: 2 };
-  if (s.kind === "league") {
-    const regulars = scopePlayers(graph, s, 150);
-    return { first: regulars, second: regulars, minLinks: 3 };
-  }
+  if (s.kind === "league") return { first: scopePlayers(graph, s, 150), second: famous(graph, 300), minLinks: 3 };
   const known = famous(graph, 1000);
   return { first: known, second: known, minLinks: 3 };
 }
 
 function newPuzzle() {
+  if (modes.setupPending()) return modes.showSetup(t());
   const seed = state.mode === "daily" ? puzzleDate() : Math.random();
   state.already = state.mode === "daily" && !!getDaily("chain");
   state.puzzle = makePuzzle(graph, rng(seed), puzzleOptions());
@@ -152,7 +150,7 @@ el("app").addEventListener("click", (e) => {
   else if (b.dataset.share !== undefined) return;
   render();
 });
-const layout = initLayout((lang) => { state.lang = lang; if (state.puzzle) { scope.render(); render(); } });
+const layout = initLayout((lang) => { state.lang = lang; if (modes?.setupPending()) return modes.showSetup(t()); if (state.puzzle) { scope.render(); render(); } });
 
 graph = buildGraph(await (await fetch("data/game.json")).json());
 // Clubs from our eight leagues with a real squad history; European-cup-only clubs are left out.
@@ -161,6 +159,7 @@ const teams = [...new Set([...graph.nodes.values()].map((n) => n.team))]
 scope = scopeController("chain", {
   container: el("scope"), data: graph.data, getTeams: () => teams, getLeagues: () => LEAGUES.filter((lg) => graph.data.leagues[lg]),
   homeLeague: (id) => homeLeague(graph, id), getLang: () => state.lang, onChange: () => newPuzzle(),
+  onEdit: () => modes.edit(), hints: { tr: { team: "Oyunculardan biri o takımdan.", league: "Oyunculardan biri o ligden.", all: "Her kulüpten tanınmış oyuncular." }, en: { team: "One of the players is from that team.", league: "One of the players is from that league.", all: "Well-known players from any club." } },
 });
 modes = initModes({ state, scope, layout, onChange: newPuzzle });
 scope.render();

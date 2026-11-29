@@ -126,27 +126,61 @@ small { color: var(--chalk-dim); }
 /* the current mode is shown as the pressed, red button */
 .modes button:disabled { background: var(--red); cursor: default; }
 
-/* the scope picker under Daily / Free: one dark panel over the crowd, so the
-   switch, the drop-down and the difficulty note read as one control */
-.scope-bar {
-  width: fit-content; max-width: 100%; margin: -14px 0 22px; padding: 8px 10px;
-  border-radius: 8px; background: rgba(17,13,8,.86); box-shadow: 0 4px 12px rgba(0,0,0,.35);
+/* free play: what was picked, in one dark line above the table, with a way back to the setup card */
+.scope-bar { width: fit-content; max-width: 100%; margin: -14px 0 18px; }
+.scope-now {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 6px 8px 6px 12px; border-radius: 8px; background: rgba(17,13,8,.86); box-shadow: 0 4px 12px rgba(0,0,0,.35);
+  font-size: 18px; color: var(--chalk);
 }
-.scope { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.scope-kinds { display: inline-flex; border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 2px #3a2a1c; }
-.scope-kinds button {
-  font-weight: 700; font-size: 17px; color: var(--chalk); background: var(--ink);
-  border: 0; padding: 5px 12px;
+.scope-now .stars { color: var(--gold); letter-spacing: 1px; }
+.scope-now b { font-weight: 700; }
+.scope-now button { font: 700 16px var(--text); color: var(--chalk); background: var(--blue); border: 0; border-radius: 4px; padding: 3px 10px; box-shadow: 0 2px 0 var(--blue-dark); }
+.scope-now button:hover { background: var(--blue-hover); }
+
+/* free play's setup card (scope.js), after Starlinked's: three levels, a drop-down, Start */
+.setup {
+  max-width: 600px; margin: 6px auto; text-align: center;
+  background: var(--chalk); color: var(--ink); border-radius: 8px; padding: 20px 22px 24px;
+  box-shadow: 0 8px 0 rgba(0,0,0,.25);
 }
-.scope-kinds button + button { border-left: 2px solid #3a2a1c; }
-.scope-kinds button:hover { background: #3a2a1c; }
-.scope-kinds button[aria-pressed="true"] { background: var(--blue); cursor: default; }
-.scope select {
-  font: 600 17px var(--text); color: var(--ink); background: var(--chalk);
-  border: 0; border-radius: 6px; padding: 5px 8px; max-width: 100%; min-width: 180px;
+.setup h2 { font: 28px/1.1 var(--display); margin: 0; }
+main .setup .setup-lead { margin: 6px 0 16px; color: var(--ink-soft); text-shadow: none; }
+.setup-levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+main .setup-level {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left;
+  padding: 12px 12px 14px; border-radius: 8px; background: #f3efe2; color: var(--ink);
+  box-shadow: inset 0 0 0 2px #d6cfb8, 0 4px 0 #bdb59c;
 }
-.scope-hint { margin: 6px 2px 0; font-size: 15px; color: #d9d2bf; }
-.scope-hint b { color: var(--gold); }
+main .setup-level:hover:not(:disabled) { background: #fff; }
+main .setup-level[aria-checked="true"], main .setup-level[aria-checked="true"]:hover:not(:disabled) {
+  background: #d9ebc9; box-shadow: inset 0 0 0 3px #2f8f45, 0 4px 0 #2f6d3b;
+}
+.setup-level .stars { color: #b08419; letter-spacing: 2px; font-size: 16px; }
+.setup-level b { font: 22px/1.1 var(--display); }
+main .setup-level small { color: var(--ink-soft); font-size: 15px; line-height: 1.2; }
+.setup-level small em { font-style: normal; font-weight: 700; color: var(--ink); }
+.setup-pick { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; margin: 18px 0 0; font-weight: 700; }
+.setup-pick select {
+  font: 600 18px var(--text); color: var(--ink); background: #fff;
+  border: 2px solid var(--ink); border-radius: 6px; padding: 6px 10px; min-width: 220px; max-width: 100%;
+}
+main .setup-start {
+  display: inline-block; margin-top: 20px; padding: 10px 34px;
+  font: 24px var(--display); color: #fff; background: var(--red); box-shadow: 0 4px 0 var(--red-dark);
+}
+main .setup-start:hover:not(:disabled) { background: var(--red-hover); }
+@media (max-width: 560px) {
+  .setup { padding: 16px 12px 18px; margin: 0; }
+  .setup h2 { font-size: 22px; }
+  /* the levels stack: stars and name on one line, the note under them */
+  .setup-levels { grid-template-columns: 1fr; gap: 8px; }
+  main .setup-level { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; padding: 9px 12px 10px; }
+  .setup-level small { grid-column: 1 / -1; }
+  .setup-pick select { min-width: 0; width: 100%; }
+  main .setup-start { width: 100%; }
+  .scope-now { font-size: 16px; }
+}
 /* the mode buttons stay out of sight until the page has filled in their labels */
 .modes button:empty { display: none; }
 
@@ -683,6 +717,20 @@ main .explain p.ex { margin-top: 4px; font-size: 16px; font-weight: 700; color: 
   .explain .btns { flex-direction: row; }
   .explain .btn { flex: 1; }
   .spot { width: 68px; font-size: 13px; }
+  /* game pages: the table keeps clear of the screen edges so the stadium shows around it */
+  main { margin-left: 6px; margin-right: 6px; }
+  /* chain: the team choices as an even two-column list */
+  .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .choices button { width: 100%; font-size: 15px; padding: 6px 8px; text-align: left; }
+  .choices button .pic { width: 24px; height: 24px; }
+  /* quiz: a shorter commentary box so the options show without scrolling */
+  .feed { height: 170px; margin-top: 10px; }
+  .feed .ev { grid-template-columns: 42px 1fr; }
+  .scoreline { gap: 8px; font-size: 16px; }
+  .scoreline b { font-size: 38px; }
+  /* lineup: a tighter pitch so the search box sits closer */
+  .pitch { gap: 10px; padding: 10px 2px; }
+  .spot .pic { width: 38px; height: 38px; }
 }
 
 /* phones and narrow windows: the menu folds behind ☰ */

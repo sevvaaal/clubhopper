@@ -251,6 +251,8 @@ function finish(won) {
 }
 
 function newPuzzle() {
+  run++; // the commentary of a match left behind stops
+  if (modes.setupPending()) return modes.showSetup(T());
   const random = rng(state.mode === "daily" ? dailySeed("quiz") : Math.random());
   // The wrong options come from the same scope: in team mode all four are that club's matches.
   const from = state.mode === "daily" ? daily : matchesInScope(pool, scope.get());
@@ -285,7 +287,7 @@ el("app").addEventListener("click", (e) => {
   else if (b.id === "go-free") modes.set("free");
 });
 // the line being typed is redrawn and keeps typing in the new language
-const layout = initLayout((lang) => { state.lang = lang; if (state.match) { scope.render(); render(); } });
+const layout = initLayout((lang) => { state.lang = lang; if (modes?.setupPending()) return modes.showSetup(T()); if (state.match) { scope.render(); render(); } });
 
 graph = await loadGraph();
 pool = quizPool((await loadJson("matches")).matches);
@@ -295,6 +297,7 @@ const choices = scopeChoices(pool);
 scope = scopeController("quiz", {
   container: el("scope"), data: graph.data, getTeams: () => choices.teams, getLeagues: () => choices.leagues,
   homeLeague: (id) => homeLeague(graph, id), getLang: () => state.lang, onChange: () => newPuzzle(),
+  onEdit: () => modes.edit(), hints: { tr: { team: "O takımın maçlarından.", league: "O ligin maçlarından.", all: "Her ligden büyük maçlar." }, en: { team: "That team's matches.", league: "That league's matches.", all: "Big matches from every league." } },
 });
 modes = initModes({ state, scope, layout, onChange: newPuzzle });
 scope.render();

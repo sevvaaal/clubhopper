@@ -45,6 +45,7 @@ let graph, index, positions, scope, modes;
 const T = () => TEXT[state.lang];
 
 function newPuzzle() {
+  if (modes.setupPending()) return modes.showSetup(T());
   const random = rng(state.mode === "daily" ? dailySeed("career") : Math.random());
   state.answer = pickPlayer(currentPool(), random);
   state.guesses = [];
@@ -128,7 +129,7 @@ el("app").addEventListener("click", (e) => {
   else if (b?.id === "again") newPuzzle();
   else if (b?.id === "go-free") modes.set("free");
 });
-const layout = initLayout((lang) => { state.lang = lang; if (state.answer) { scope.render(); render(); } });
+const layout = initLayout((lang) => { state.lang = lang; if (modes?.setupPending()) return modes.showSetup(T()); if (state.answer) { scope.render(); render(); } });
 
 graph = await loadGraph();
 positions = (await loadJson("matches")).positions;
@@ -160,6 +161,7 @@ const teams = [...answersAt].filter(([id, n]) => n >= 15 && homeLeague(graph, id
 scope = scopeController("career", {
   container: el("scope"), data: graph.data, getTeams: () => teams, getLeagues: () => LEAGUES.filter((lg) => graph.data.leagues[lg]),
   homeLeague: (id) => homeLeague(graph, id), getLang: () => state.lang, onChange: () => newPuzzle(),
+  onEdit: () => modes.edit(), hints: { tr: { team: "Oyuncu o takımda oynamış.", league: "Oyuncu o ligde oynamış.", all: "Her kulüpten, her ligden." }, en: { team: "The player played for that team.", league: "The player played in that league.", all: "Any club, any league." } },
 });
 modes = initModes({ state, scope, layout, onChange: newPuzzle });
 scope.render();

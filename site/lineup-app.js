@@ -41,6 +41,7 @@ let graph, index, data, daily, scope, modes;
 const T = () => TEXT[state.lang];
 
 function newPuzzle() {
+  if (modes.setupPending()) return modes.showSetup(T());
   const random = rng(state.mode === "daily" ? dailySeed("lineup") : Math.random());
   const s = state.mode === "daily" ? null : scope.get();
   const pool = s ? matchesInScope(data.matches, s) : daily;
@@ -124,7 +125,7 @@ el("app").addEventListener("click", (e) => {
   else return;
   render();
 });
-const layout = initLayout((lang) => { state.lang = lang; if (state.match) { scope.render(); render(); } });
+const layout = initLayout((lang) => { state.lang = lang; if (modes?.setupPending()) return modes.showSetup(T()); if (state.match) { scope.render(); render(); } });
 
 graph = await loadGraph();
 data = await loadJson("matches");
@@ -135,6 +136,7 @@ const choices = scopeChoices(data.matches);
 scope = scopeController("lineup", {
   container: el("scope"), data: graph.data, getTeams: () => choices.teams, getLeagues: () => choices.leagues,
   homeLeague: (id) => homeLeague(graph, id), getLang: () => state.lang, onChange: () => newPuzzle(),
+  onEdit: () => modes.edit(), hints: { tr: { team: "O takımın maçlarından.", league: "O ligin maçlarından.", all: "Her ligden büyük maçlar." }, en: { team: "That team's matches.", league: "That league's matches.", all: "Big matches from every league." } },
 });
 modes = initModes({ state, scope, layout, onChange: newPuzzle });
 scope.render();

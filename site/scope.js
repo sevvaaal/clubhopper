@@ -121,74 +121,67 @@ export function saveScope(game, scope) {
   try { localStorage.setItem(key(game), JSON.stringify(scope)); } catch {}
 }
 
-// ---------- the picker ----------
+// ---------- the setup card and the line above the game ----------
+//
+// Free play opens on a setup card, like Starlinked's: three levels as cards
+// (team / league / all football), a drop-down for the team or league, and a
+// Start button. While playing, one short line above the table says what was
+// picked, with a button back to the card.
 
 const TEXT = {
   tr: {
     label: "Kapsam", team: "Takım", league: "Lig", all: "Tüm futbol",
+    level: { team: "Kolay", league: "Orta", all: "Zor" },
     pickTeam: "Takım seç", pickLeague: "Lig seç", popular: "Popüler", other: "Diğer kulüpler",
-    hint: { team: "<b>Kolay</b> · soru seçtiğin takımdan gelir.", league: "<b>Orta</b> · soru seçtiğin ligden gelir.", all: "<b>Zor</b> · her kulüpten, her ligden." },
+    title: "Nereden sorulsun?", lead: "Bu seçim, hangi oyuncu ve maçların geleceğini belirler.",
+    start: "Başla", edit: "Değiştir",
+    hint: { team: "Sorular seçtiğin takımdan gelir.", league: "Sorular seçtiğin ligden gelir.", all: "Her kulüpten, her ligden." },
   },
   en: {
     label: "Scope", team: "Team", league: "League", all: "All football",
+    level: { team: "Easy", league: "Medium", all: "Hard" },
     pickTeam: "Pick a team", pickLeague: "Pick a league", popular: "Popular", other: "Other clubs",
-    hint: { team: "<b>Easy</b> · the puzzle comes from your team.", league: "<b>Medium</b> · the puzzle comes from your league.", all: "<b>Hard</b> · any club, any league." },
+    title: "Where should the puzzle come from?", lead: "This decides which players and matches you'll get.",
+    start: "Start", edit: "Change",
+    hint: { team: "The puzzle comes from your team.", league: "The puzzle comes from your league.", all: "Any club, any league." },
   },
 };
+const KINDS = ["team", "league", "all"];
+const STARS = { team: "★☆☆", league: "★★☆", all: "★★★" };
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
-// Renders the three-way switch and, for team and league, a drop-down.
-// opts: { data (game.json), teams: [team ids allowed], leagues: [league ids allowed],
-//         homeLeague: (team) => league|null, scope, lang, onChange(scope) }
-export function renderScopeBar(container, opts) {
-  const { data, teams, leagues, scope, lang } = opts;
+// The drop-down for a team (grouped: popular clubs, then by home league) or a league.
+function pickerHtml(scope, { data, teams, leagues, homeLeague, lang }) {
   const t = TEXT[lang];
   const name = (id) => data.teams[id].name;
-  let select = "";
   if (scope.kind === "team") {
     const allowed = new Set(teams.map(Number));
     const popular = POPULAR.filter((id) => allowed.has(id));
     const groups = new Map();
     for (const id of teams) {
-      const lg = opts.homeLeague(id) || "";
+      const lg = homeLeague(id) || "";
       if (!groups.has(lg)) groups.set(lg, []);
       groups.get(lg).push(Number(id));
     }
     const opt = (id) => `<option value="${id}"${Number(scope.id) === id ? " selected" : ""}>${esc(name(id))}</option>`;
     const order = [...LEAGUES, ""].filter((lg) => groups.has(lg));
-    select = `<select data-scope-pick aria-label="${t.pickTeam}">
+    return `<select data-scope-pick aria-label="${t.pickTeam}">
       ${popular.length ? `<optgroup label="${t.popular}">${popular.map(opt).join("")}</optgroup>` : ""}
       ${order.map((lg) => `<optgroup label="${esc(lg ? data.leagues[lg] : t.other)}">${groups.get(lg).sort((a, b) => name(a).localeCompare(name(b), "tr")).map(opt).join("")}</optgroup>`).join("")}
     </select>`;
-  } else if (scope.kind === "league") {
-    select = `<select data-scope-pick aria-label="${t.pickLeague}">${leagues.map((lg) =>
+  }
+  if (scope.kind === "league") {
+    return `<select data-scope-pick aria-label="${t.pickLeague}">${leagues.map((lg) =>
       `<option value="${lg}"${scope.id === lg ? " selected" : ""}>${esc(data.leagues[lg])}</option>`).join("")}</select>`;
   }
-  container.innerHTML = `<div class="scope" role="group" aria-label="${t.label}">
-      <div class="scope-kinds">${["team", "league", "all"].map((k) =>
-        `<button type="button" data-scope-kind="${k}" aria-pressed="${scope.kind === k}">${t[k]}</button>`).join("")}</div>
-      ${select}
-    </div>
-    <p class="scope-hint">${t.hint[scope.kind]}</p>`;
-  container.onclick = (e) => {
-    const b = e.target.closest("[data-scope-kind]");
-    if (!b || b.dataset.scopeKind === scope.kind) return;
-    const kind = b.dataset.scopeKind;
-    let next = { kind: "all" };
-    if (kind === "team") {
-      const first = POPULAR.find((id) => teams.map(Number).includes(id)) ?? Number(teams[0]);
-      next = { kind, id: opts.lastTeam ?? first };
-    } else if (kind === "league") next = { kind, id: opts.lastLeague ?? leagues[0] };
-    opts.onChange(next);
-  };
-  const sel = container.querySelector("[data-scope-pick]");
-  if (sel) sel.onchange = () => opts.onChange({ kind: scope.kind, id: scope.kind === "team" ? Number(sel.value) : sel.value });
+  return "";
 }
 
-// A small helper the game pages share: keeps the choice per game, remembers
-// the last team and league so switching back keeps them, and re-renders.
-export function scopeController(game, { container, data, getTeams, getLeagues, homeLeague: home, getLang, onChange }) {
+// Keeps the choice per game, remembers the last team and league so switching
+// back keeps them, draws the setup card and the line above the game.
+// hints: optional { tr: {team, league, all}, en: {...} } saying what each level means in this game.
+export function scopeController(game, { container, data, getTeams, getLeagues, homeLeague: home, getLang, onChange, onEdit, hints }) {
   let scope = loadScope(game);
   let lastTeam = scope.kind === "team" ? scope.id : null;
   let lastLeague = scope.kind === "league" ? scope.id : null;
@@ -197,22 +190,67 @@ export function scopeController(game, { container, data, getTeams, getLeagues, h
     || (s.kind === "team" && getTeams().map(Number).includes(Number(s.id)))
     || (s.kind === "league" && getLeagues().includes(s.id));
   if (!valid(scope)) scope = { kind: "all" };
+  const hint = (kind) => hints?.[getLang()]?.[kind] || TEXT[getLang()].hint[kind];
+  const ctx = () => ({ data, teams: getTeams(), leagues: getLeagues(), homeLeague: home, lang: getLang() });
+  // The scope a level starts on: the last team or league picked, else the first popular club / first league.
+  const startOf = (kind) => {
+    if (kind === "team") return { kind, id: lastTeam ?? POPULAR.find((id) => getTeams().map(Number).includes(id)) ?? Number(getTeams()[0]) };
+    if (kind === "league") return { kind, id: lastLeague ?? getLeagues()[0] };
+    return { kind: "all" };
+  };
+  const keep = (next) => {
+    scope = next;
+    if (next.kind === "team") lastTeam = next.id;
+    if (next.kind === "league") lastLeague = next.id;
+    saveScope(game, scope);
+  };
+
   const api = {
     get: () => scope,
+    // The line above the game: "★★☆ Lig · Süper Lig  [Değiştir]".
     render() {
-      renderScopeBar(container, {
-        data, teams: getTeams(), leagues: getLeagues(), homeLeague: home, scope, lang: getLang(), lastTeam, lastLeague,
-        onChange(next) {
-          scope = next;
-          if (next.kind === "team") lastTeam = next.id;
-          if (next.kind === "league") lastLeague = next.id;
-          saveScope(game, scope);
-          api.render();
-          onChange(scope);
-        },
-      });
+      const t = TEXT[getLang()];
+      const label = scope.kind === "all" ? "" : ` · ${esc(scopeLabel(data, scope, getLang()))}`;
+      container.innerHTML = `<div class="scope-now" role="group" aria-label="${t.label}">
+          <span class="stars" aria-hidden="true">${STARS[scope.kind]}</span>
+          <span><b>${t[scope.kind]}</b>${label}</span>
+          <button type="button" data-scope-edit>${t.edit}</button>
+        </div>`;
+      container.onclick = (e) => { if (e.target.closest("[data-scope-edit]")) onEdit?.(); };
     },
     show(on) { container.hidden = !on; },
+    // The setup card, drawn into `target` (the table). onStart runs once the player presses Start.
+    setup(target, onStart) {
+      let draft = { ...scope };
+      const draw = () => {
+        const t = TEXT[getLang()];
+        target.innerHTML = `<section class="setup" aria-labelledby="setup-title">
+          <h2 id="setup-title">${t.title}</h2>
+          <p class="setup-lead">${t.lead}</p>
+          <div class="setup-levels" role="radiogroup" aria-label="${t.label}">${KINDS.map((k) => `
+            <button type="button" class="setup-level" role="radio" aria-checked="${draft.kind === k}" data-kind="${k}">
+              <span class="stars" aria-hidden="true">${STARS[k]}</span>
+              <b>${t[k]}</b>
+              <small><em>${t.level[k]}</em> · ${esc(hint(k))}</small>
+            </button>`).join("")}
+          </div>
+          ${draft.kind === "all" ? "" : `<label class="setup-pick"><span>${draft.kind === "team" ? t.pickTeam : t.pickLeague}</span>${pickerHtml(draft, ctx())}</label>`}
+          <button type="button" class="setup-start">${t.start}</button>
+        </section>`;
+        target.removeAttribute("aria-busy");
+        const card = target.querySelector(".setup");
+        // The game pages listen for clicks on the table; the card keeps its clicks to itself.
+        card.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const level = e.target.closest("[data-kind]");
+          if (level && level.dataset.kind !== draft.kind) { draft = startOf(level.dataset.kind); draw(); target.querySelector(`[data-kind="${draft.kind}"]`)?.focus(); }
+          else if (e.target.closest(".setup-start")) { keep(draft); api.render(); onStart(); }
+        });
+        const sel = card.querySelector("[data-scope-pick]");
+        if (sel) sel.onchange = () => { draft = { kind: draft.kind, id: draft.kind === "team" ? Number(sel.value) : sel.value }; };
+      };
+      draw();
+    },
   };
   return api;
 }
