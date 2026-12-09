@@ -2,19 +2,13 @@ import { el, esc, getLang, setLang, loadGraph, loadJson, avatar, seasonLabel, da
 import { initLayout } from "./layout.js";
 import { getDaily, recordDaily, resultCard, wireResultCard } from "./daily.js";
 import { quizPool, quizOptions, matchFeed, quizPoints, matchesInScope, scopeChoices, famousMatches } from "./matches.js";
+import { lineText as commentaryLine, lineHtml } from "./commentary.js";
 import { dailyFame, scopeController, homeLeague } from "./scope.js";
 import { initModes } from "./modes.js";
 
 // The match is told as a live text commentary: the clock runs, each event is
 // typed out as it happens, and the player picks the match from four options
 // whenever they think they know it. Earlier answers score more.
-
-const REASONS = {
-  tr: { foul: "faul", argument: "itiraz", time: "zaman geçirme", handball: "elle oynama", simulation: "simülasyon",
-    violent: "sert hareket", persistent: "sürekli faul", lastman: "son adam faulü", offball: "topsuz alanda faul", dangerous: "tehlikeli oyun" },
-  en: { foul: "foul", argument: "dissent", time: "time wasting", handball: "handball", simulation: "simulation",
-    violent: "violent conduct", persistent: "persistent fouling", lastman: "last-man foul", offball: "off-the-ball foul", dangerous: "dangerous play" },
-};
 
 const TEXT = {
   tr: {
@@ -28,29 +22,6 @@ const TEXT = {
     won: (n) => `Doğru! ${n} puan aldın.`,
     lost: "Bilemedin. Doğru cevap:",
     again: "Yeni maç",
-    line: {
-      kickoff: () => "Hakem başlama düdüğünü çaldı.",
-      half: (s) => `İlk yarı sona erdi. Skor ${s[0]}-${s[1]}.`,
-      extra: (s) => `Normal süre ${s[0]}-${s[1]} bitti, uzatmalara gidiliyor.`,
-      full: (s) => `Maç sona erdi! Skor ${s[0]}-${s[1]}.`,
-      pens: (p) => `Penaltı atışları ${p[0]}-${p[1]} bitti.`,
-      goal: (x) => `GOL! ${x.who} (${x.side}) skoru ${x.score[0]}-${x.score[1]} yaptı.${x.other ? ` Asist: ${x.other}.` : ""}`,
-      pen: (x) => `GOL! ${x.who} (${x.side}) penaltıyı gole çevirdi. Skor ${x.score[0]}-${x.score[1]}.`,
-      og: (x) => `${x.who} topu kendi ağlarına gönderdi! Skor ${x.score[0]}-${x.score[1]}.`,
-      misspen: (x) => `${x.who} (${x.side}) penaltıdan yararlanamadı.`,
-      yellow: (x) => `${x.who} (${x.side}) sarı kart gördü${x.reason ? `: ${x.reason}` : ""}.`,
-      red: (x) => `${x.who} (${x.side}) ${x.second ? "ikinci sarıdan" : "doğrudan"} kırmızı kart gördü${x.reason ? `: ${x.reason}` : ""}!`,
-      sub: (x) => `Oyuncu değişikliği (${x.side}): ${x.other || "?"} girdi, ${x.who} çıktı.`,
-      "var-nogoal": (x) => `VAR incelemesi sonrası gol iptal edildi${x.who ? `: ${x.who} (${x.side})` : ""}.`,
-      "var-goal": (x) => `VAR golü onayladı${x.who ? `: ${x.who} (${x.side})` : ""}.`,
-      "var-pen": () => "VAR incelemesi sonrası penaltı noktası gösterildi.",
-      "var-nopen": () => "VAR incelemesi sonrası penaltı kararı kaldırıldı.",
-      "var-red": (x) => `VAR incelemesi: ${x.who || "oyuncu"} (${x.side}) için kart kırmızıya çevrildi.`,
-      "var-nored": (x) => `VAR kırmızı kartı geri aldı${x.who ? `: ${x.who} (${x.side})` : ""}.`,
-      stats: (st) => `İstatistikler: ${statParts(st, ["topla oynama", "şut", "isabetli şut", "korner"])}.`,
-      info: (m) => `Maç bilgisi: ${[m.round, formatDate(m.date), m.venue].filter(Boolean).join(", ")}.`,
-      coaches: (c) => `Teknik direktörler: ${c[0] || "?"} (ev sahibi), ${c[1] || "?"} (deplasman).`,
-    },
   },
   en: {
     daily: "Daily match", free: "Free play", lang: "TR",
@@ -63,40 +34,8 @@ const TEXT = {
     won: (n) => `Correct! You scored ${n}.`,
     lost: "Not this time. The answer:",
     again: "New match",
-    line: {
-      kickoff: () => "The referee blows the whistle and we're under way.",
-      half: (s) => `Half-time. It's ${s[0]}-${s[1]}.`,
-      extra: (s) => `${s[0]}-${s[1]} after 90 minutes, so we go to extra time.`,
-      full: (s) => `Full-time! It finishes ${s[0]}-${s[1]}.`,
-      pens: (p) => `The penalty shootout ends ${p[0]}-${p[1]}.`,
-      goal: (x) => `GOAL! ${x.who} (${x.side}) makes it ${x.score[0]}-${x.score[1]}.${x.other ? ` Assist: ${x.other}.` : ""}`,
-      pen: (x) => `GOAL! ${x.who} (${x.side}) scores from the spot. ${x.score[0]}-${x.score[1]}.`,
-      og: (x) => `Own goal by ${x.who}! ${x.score[0]}-${x.score[1]}.`,
-      misspen: (x) => `${x.who} (${x.side}) misses a penalty.`,
-      yellow: (x) => `${x.who} (${x.side}) is booked${x.reason ? ` for ${x.reason}` : ""}.`,
-      red: (x) => `${x.who} (${x.side}) is sent off${x.second ? " for a second yellow" : ""}${x.reason ? ` (${x.reason})` : ""}!`,
-      sub: (x) => `Substitution (${x.side}): ${x.other || "?"} on, ${x.who} off.`,
-      "var-nogoal": (x) => `VAR rules out the goal${x.who ? ` by ${x.who} (${x.side})` : ""}.`,
-      "var-goal": (x) => `VAR confirms the goal${x.who ? ` by ${x.who} (${x.side})` : ""}.`,
-      "var-pen": () => "After a VAR review, the referee points to the spot.",
-      "var-nopen": () => "After a VAR review, the penalty is overturned.",
-      "var-red": (x) => `After a VAR review, ${x.who || "a player"} (${x.side}) is shown a red card instead.`,
-      "var-nored": (x) => `VAR overturns the red card${x.who ? ` for ${x.who} (${x.side})` : ""}.`,
-      stats: (st) => `Stats: ${statParts(st, ["possession", "shots", "on target", "corners"])}.`,
-      info: (m) => `Match details: ${[m.round, formatDate(m.date), m.venue].filter(Boolean).join(", ")}.`,
-      coaches: (c) => `Managers: ${c[0] || "?"} (home), ${c[1] || "?"} (away).`,
-    },
   },
 };
-
-function statParts(st, names) {
-  return names.map((name, i) => {
-    const [a, b] = [st[0][i], st[1][i]];
-    if (a == null || b == null) return null;
-    return i === 0 ? `${name} %${a}-%${b}` : `${name} ${a}-${b}`;
-  }).filter(Boolean).join(", ");
-}
-const formatDate = (iso) => iso.split("-").reverse().join(".");
 
 // Pace of the commentary, in milliseconds.
 const PACE = {
@@ -116,25 +55,8 @@ let graph, pool, daily, scope, modes, run = 0;
 const T = () => TEXT[state.lang];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const teamName = (id) => esc(graph.data.teams[id].name);
-const personName = (x) => (typeof x === "number" ? graph.data.players[x]?.name : x) || "";
 
-function lineText(item) {
-  const t = T();
-  const line = t.line[item.kind];
-  if (["kickoff", "half", "extra", "full"].includes(item.kind)) return line(item.score);
-  if (item.kind === "pens") return line(item.pens);
-  if (item.kind === "stats") return line(item.stats);
-  if (item.kind === "info") return line(state.match);
-  if (item.kind === "coaches") return line(state.match.coaches);
-  return line({
-    who: personName(item.who), other: personName(item.other),
-    side: item.side ? t.away : t.home, score: item.score, second: item.second,
-    reason: item.note ? REASONS[state.lang][item.note] : "",
-  });
-}
-
-const lineHtml = (item, i, text) =>
-  `<li class="ev k-${item.kind}${item.second ? " k-red2" : ""}" data-i="${i}"><span class="min">${item.label}</span><span class="txt">${esc(text)}</span></li>`;
+const lineText = (item) => commentaryLine(item, { graph, match: state.match, lang: state.lang });
 
 const status = () => {
   const t = T();

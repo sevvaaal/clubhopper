@@ -151,6 +151,25 @@ const STARS = { team: "★☆☆", league: "★★☆", all: "★★★" };
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
+// The three levels as cards. hint(kind) says what each one means in this game.
+export function levelsHtml(scope, lang, hint = (kind) => TEXT[lang].hint[kind]) {
+  const t = TEXT[lang];
+  return `<div class="setup-levels" role="radiogroup" aria-label="${t.label}">${KINDS.map((k) => `
+            <button type="button" class="setup-level" role="radio" aria-checked="${scope.kind === k}" data-kind="${k}">
+              <span class="stars" aria-hidden="true">${STARS[k]}</span>
+              <b>${t[k]}</b>
+              <small><em>${t.level[k]}</em> · ${esc(hint(k))}</small>
+            </button>`).join("")}
+          </div>`;
+}
+
+// The labelled drop-down under the levels; nothing for all football.
+export function pickHtml(scope, ctx) {
+  if (scope.kind === "all") return "";
+  const t = TEXT[ctx.lang];
+  return `<label class="setup-pick"><span>${scope.kind === "team" ? t.pickTeam : t.pickLeague}</span>${pickerHtml(scope, ctx)}</label>`;
+}
+
 // The drop-down for a team (grouped: popular clubs, then by home league) or a league.
 function pickerHtml(scope, { data, teams, leagues, homeLeague, lang }) {
   const t = TEXT[lang];
@@ -227,14 +246,8 @@ export function scopeController(game, { container, data, getTeams, getLeagues, h
         target.innerHTML = `<section class="setup" aria-labelledby="setup-title">
           <h2 id="setup-title">${t.title}</h2>
           <p class="setup-lead">${t.lead}</p>
-          <div class="setup-levels" role="radiogroup" aria-label="${t.label}">${KINDS.map((k) => `
-            <button type="button" class="setup-level" role="radio" aria-checked="${draft.kind === k}" data-kind="${k}">
-              <span class="stars" aria-hidden="true">${STARS[k]}</span>
-              <b>${t[k]}</b>
-              <small><em>${t.level[k]}</em> · ${esc(hint(k))}</small>
-            </button>`).join("")}
-          </div>
-          ${draft.kind === "all" ? "" : `<label class="setup-pick"><span>${draft.kind === "team" ? t.pickTeam : t.pickLeague}</span>${pickerHtml(draft, ctx())}</label>`}
+          ${levelsHtml(draft, getLang(), hint)}
+          ${pickHtml(draft, ctx())}
           <button type="button" class="setup-start">${t.start}</button>
         </section>`;
         target.removeAttribute("aria-busy");

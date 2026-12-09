@@ -1,4 +1,7 @@
-# Render Blueprint: Clubhopper is a static site, published straight from site/.
+# Render Blueprint. Clubhopper is a static site, published straight from site/,
+# plus a small server for the online duels (server/).
+#
+# The site:
 # No build step: the game data (site/data) and images (site/img) are committed,
 # made beforehand by the scripts in pipeline/ and brand/.
 services:
@@ -27,3 +30,20 @@ services:
       - path: /*.html
         name: Cache-Control
         value: no-cache
+
+  # The duel server: rooms for two over WebSocket, nothing stored. On the free
+  # plan it sleeps after 15 quiet minutes and takes up to a minute to wake; the
+  # duel page knocks on it as soon as it opens. Its address is written in
+  # site/duel-net.js, and the site's address here: change them together.
+  - type: web
+    name: clubhopper-duel
+    runtime: node
+    plan: free
+    region: frankfurt
+    rootDir: server
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: ALLOWED_ORIGINS
+        value: https://clubhopper.onrender.com

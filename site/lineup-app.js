@@ -1,9 +1,10 @@
-import { el, esc, getLang, setLang, loadGraph, loadJson, avatar, flag, initials, dottedInitials, seasonLabel, dailySeed, rng, playerIndex, playerSearch, playCols } from "./common.js";
+import { el, esc, getLang, setLang, loadGraph, loadJson, dailySeed, rng, playerIndex, playerSearch, playCols } from "./common.js";
 import { initLayout } from "./layout.js";
 import { getDaily, recordDaily, resultCard, wireResultCard } from "./daily.js";
 import { formationRows, pickLineup, hiddenPlayers, HIDDEN, matchesInScope, scopeChoices, famousMatches } from "./matches.js";
 import { dailyFame, scopeController, homeLeague } from "./scope.js";
 import { initModes } from "./modes.js";
+import { matchHeader, pitchHtml } from "./views.js";
 
 const TEXT = {
   tr: {
@@ -18,7 +19,6 @@ const TEXT = {
     won: "Tebrikler, ilk 11 tamam!",
     giveUp: "Pes et", again: "Yeni maç",
     note: "Önemli maçlar: büyük kulüplerin lig maçları, Şampiyonlar Ligi son 16 ve sonrası, Avrupa Ligi çeyrek final ve sonrası, Türk kulüplerinin Avrupa maçları.",
-    pens: (a, b) => `(penaltılar ${a}-${b})`,
   },
   en: {
     daily: "Daily lineup", free: "Free play", lang: "TR",
@@ -32,7 +32,6 @@ const TEXT = {
     won: "Well done, the XI is complete!",
     giveUp: "Give up", again: "New match",
     note: "Notable matches: league games between big clubs, Champions League from the round of 16, Europa League from the quarter-finals, and Turkish clubs in Europe.",
-    pens: (a, b) => `(${a}-${b} on penalties)`,
   },
 };
 
@@ -49,13 +48,6 @@ function newPuzzle() {
   state.hidden = hiddenPlayers(formationRows(state.match.xi[state.side], data.positions), random);
   state.already = state.mode === "daily" && !!getDaily("lineup");
   render();
-}
-
-function matchHeader(m, lang) {
-  const team = (i) => `${avatar(graph.data, "teams", m.teams[i])} ${esc(graph.data.teams[m.teams[i]].name)}`;
-  const pens = m.pens ? ` ${TEXT[lang].pens(...m.pens)}` : "";
-  return `<div class="goal">${team(0)} <b>${m.goals[0]}–${m.goals[1]}</b> ${team(1)}${pens}<br>
-    <small>${[`${esc(graph.data.leagues[m.comp])} ${seasonLabel(m.season)}`, esc(m.round), m.date.split("-").reverse().join(".")].map((x) => `<span class="nowrap">${x}</span>`).join(" · ")}</small></div>`;
 }
 
 function render() {
@@ -75,17 +67,13 @@ function render() {
   const done = state.gaveUp || won;
   const formation = m.formations[state.side];
 
-  let html = matchHeader(m, state.lang);
+  let html = matchHeader(graph, m, state.lang);
   html += `<p>${t.task(esc(team), state.hidden.size)}${formation ? ` <small>(${formation})</small>` : ""}</p>`;
-  html += `<div class="pitch">${formationRows(xi, data.positions).map((row) => `<div class="row">${row.map(([pid, num]) => {
-    const p = graph.data.players[pid];
-    if (!state.hidden.has(pid) || state.found.has(pid) || done) {
-      const cls = !state.hidden.has(pid) ? " given" : state.found.has(pid) ? " found" : " missed";
-      return `<div class="spot${cls}">${avatar(graph.data, "players", pid)}<span class="name">${esc(p.name)}</span></div>`;
-    }
-    const hint = state.hinted.has(pid) ? `${flag(p.nat) || "?"} ${esc(dottedInitials(p.name))}` : "&nbsp;";
-    return `<button class="spot" data-hint="${pid}"><span class="shirt">${num ?? "?"}</span><span class="name">${hint}</span></button>`;
-  }).join("")}</div>`).join("")}</div>`;
+  html += pitchHtml(graph, formationRows(xi, data.positions), (pid) => {
+    if (!state.hidden.has(pid)) return { cls: "given" };
+    if (state.found.has(pid) || done) return { cls: state.found.has(pid) ? "found" : "missed" };
+    return { empty: true, hint: state.hinted.has(pid), button: true };
+  });
 
   let move = `<p><b>${t.found(state.found.size)}</b> · <small>${t.stats(state.wrong, state.hinted.size)}</small></p>`;
   if (won) move += `<p class="won">${t.won}</p>`;

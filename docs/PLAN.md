@@ -12,7 +12,8 @@ Son güncelleme: 27 Kasım 2026. Bu belge kararları ve yol haritasını tek yer
 | Kapsam | Süper Lig + büyük 5 lig, milli takım yok. Sezonlar veri geldikçe açılır, diğerleri "yakında". |
 | Ekstra turnuvalar | Pro ayında **Şampiyonlar Ligi** ve **Avrupa Ligi** de çekilir. **Eredivisie ve Portekiz Ligi** 28 Kasım'da eklendi (2010/11–2025/26). Türkiye Kupası ve 1. Lig yok. |
 | Kadro eşiği | Oyuncu, ligde ya da Avrupa kupalarında **en az 1 dakika** oynadığı takım-sezona aittir. Kaynak maç kadroları (ilk 11, oyuna girenler). Şampiyonlar Ligi ve Avrupa Ligi ayrı düğüm değil, kulübün o sezonuna eklenir. |
-| Altyapı | **Statik site**: önceden üretilmiş JSON + tarayıcıda graf. Sunucu ve veritabanı yok. |
+| Altyapı | **Statik site**: önceden üretilmiş JSON + tarayıcıda graf. Tek sunucu, online düellonun küçük WebSocket sunucusu (`server/`); veritabanı yok. |
+| Online düello (9 Aralık) | İki kişi, link ya da kodla, hesapsız. Dört oyun da var; 3 ya da 5 tur, aynı bulmaca aynı anda. Bulmacayı oda sahibinin tarayıcısı üretir, sunucu süreyi ve skoru tutar. Kurallar `server/room.js`, oyunlar `site/duel-games.js`. |
 | Pro plan | **Alındı: 26 Kasım 2026, bitiş 26 Aralık 2026 17:13 (TR).** Günde 7500 istek. Hatırlatmalar 21 ve 25 Aralık 10:00'da. |
 | Sezonlar (Pro) | Büyük 5 lig, Eredivisie ve Portekiz 2010/11–2025/26, Süper Lig ve Şampiyonlar Ligi 2011/12–2025/26, Avrupa Ligi 2014/15–2025/26 (API bunlardan eskisini vermiyor). Devam eden 2026/27 şimdilik yok. Hepsinde kadro, ilk 11 ve maç olayları var. |
 | Görseller | Takım logosu ve oyuncu fotoğrafı küçültülüp kendi sitemizden sunulur. Yoksa baş harf avatarı kullanılır. Hakkında sayfasında kaynak/telif notu olur. |

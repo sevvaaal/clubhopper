@@ -1,6 +1,8 @@
 // Career path game logic: guess the player from the clubs they played for.
 // Only the competitions we cover are known, so a career can have gaps.
 
+import { scopeMinutes, homeLeague } from "./scope.js";
+
 // [{team, from, to, apps, minutes}], oldest first. Consecutive seasons at the
 // same club are one spell.
 export function career(graph, pid) {
@@ -35,6 +37,24 @@ export function careerPool(graph, { clubs = 3, size = 1500, rank = graph.minutes
   }
   out.sort((a, b) => rank.get(b) - rank.get(a) || a - b);
   return out.slice(0, size);
+}
+
+// Who can be the answer in free play. Everyone played for at least 3 clubs.
+// - team (easy): played for that club; its 60 biggest names there
+// - league (medium): played in that league; its 300 biggest names there
+// - all (hard): the 1500 with the most minutes
+export function scopeCareerPool(graph, s) {
+  if (s.kind === "all") return careerPool(graph);
+  return careerPool(graph, { size: s.kind === "team" ? 60 : 300, rank: scopeMinutes(graph, s) });
+}
+// Clubs with at least 15 possible answers.
+export function careerTeams(graph) {
+  const answersAt = new Map(); // team -> players with 3+ clubs who played there
+  for (const nodeIds of graph.playerNodes.values()) {
+    const clubs = new Set(nodeIds.map((id) => graph.nodes.get(id).team));
+    if (clubs.size >= 3) for (const t of clubs) answersAt.set(t, (answersAt.get(t) || 0) + 1);
+  }
+  return [...answersAt].filter(([id, n]) => n >= 15 && homeLeague(graph, id)).map(([id]) => id);
 }
 
 export const pickPlayer = (pool, random) => pool[Math.floor(random() * pool.length)];

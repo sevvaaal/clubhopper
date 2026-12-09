@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "clubhopper", "runtimeExecutable": "node", "runtimeArgs": ["server/dev.js"], "port": 8000 }
+  ]
+}

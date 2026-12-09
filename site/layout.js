@@ -17,6 +17,7 @@ const NAV = [
   ["quiz.html?mode=free", [], { tr: "Maç quiz'i", en: "Match quiz" }, ["quiz.html"]],
   ["lineup.html?mode=free", [], { tr: "İlk 11", en: "Lineup" }, ["lineup.html"]],
   ["career.html?mode=free", [], { tr: "Kariyer", en: "Career" }, ["career.html"]],
+  ["duel.html", [], { tr: "Düello", en: "Duel" }, ["duel.html"]],
   ["scores.html", [], { tr: "Skorlar", en: "Scores" }, ["scores.html"]],
 ];
 const TEXT = {

@@ -5,7 +5,7 @@
 // one of their team-seasons, then pick a teammate from that squad.
 // A path looks like [player, teamSeason, player, teamSeason, ..., player].
 
-import { dailyPlayers } from "./scope.js";
+import { dailyPlayers, famous, scopePlayers } from "./scope.js";
 
 export function buildGraph(data) {
   const nodes = new Map(); // team-season id -> node
@@ -113,3 +113,14 @@ export const dailyChainOptions = (graph) => {
   const known = dailyPlayers(graph);
   return { first: known, second: known, minLinks: 3 };
 };
+
+// Free play by scope:
+// - team (easy): one end is a regular of that club, the other a well-known player; 2+ links
+// - league (medium): one end is a regular of that league, the other a well-known player; 3+ links
+// - all (hard): any of the 1000 best-known players; 3+ links
+export function scopeChainOptions(graph, s) {
+  if (s.kind === "team") return { first: scopePlayers(graph, s, 30), second: famous(graph, 300), minLinks: 2 };
+  if (s.kind === "league") return { first: scopePlayers(graph, s, 150), second: famous(graph, 300), minLinks: 3 };
+  const known = famous(graph, 1000);
+  return { first: known, second: known, minLinks: 3 };
+}

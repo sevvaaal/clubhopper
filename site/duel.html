@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Clubhopper · Düello</title>
+  <link rel="icon" href="favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Titan+One&family=Barlow+Condensed:wght@500;600;700&family=Pixelify+Sans:wght@700&family=Jersey+10&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="game duel">
+  <header class="topbar" id="topbar"></header>
+
+  <p id="duel-status" class="duel-status" role="status" hidden></p>
+  <!-- both names, the score and the clock, once there is a room -->
+  <section id="duel-board" class="led duel-board" hidden></section>
+
+  <main id="app" aria-busy="true"><p class="loading" id="loading">Yükleniyor…</p></main>
+  <script>try { if (localStorage.getItem("lang") === "en") loading.textContent = "Loading…"; } catch {}</script>
+
+  <p class="page-note duel-quit" id="duel-quit" hidden><button type="button" id="duel-leave"></button></p>
+
+  <footer class="site-footer" id="footer"></footer>
+
+  <script type="module" src="duel-app.js"></script>
+</body>
+</html>

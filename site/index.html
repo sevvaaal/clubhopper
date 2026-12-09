@@ -68,6 +68,11 @@
         career: ["A player's clubs and seasons are shown in order. Name the player in 6 guesses.", "Inter → Galatasaray → Nice → who?", "blue", 5],
       },
     };
+    // The fifth rod: the duel, with men of both teams on it.
+    const DUEL = {
+      tr: ["Düello", "Bir oda kur, linkini arkadaşına gönder. İkiniz aynı bulmacayı aynı anda çözersiniz; önce bilen turu alır.", "Sen 2 - 1 Rakibin → rövanş?", "Oda kur"],
+      en: ["Duel", "Create a room and send a friend its link. You both get the same puzzle at the same time, and the first to solve it takes the round.", "You 2 - 1 Rival → rematch?", "Create a room"],
+    };
     const TEXT = {
       tr: {
         today: "Günün oyunları", games: "Oyunlar", how: "Nasıl oynanır", howTitle: (g) => `${g} · nasıl oynanır?`,
@@ -119,26 +124,34 @@
       const t = TEXT[lang];
       const next = GAMES.find((g) => !getDaily(g));
       el("games-title").textContent = t.games;
-      el("games").innerHTML = GAMES.map((g, i) => {
-        const [how, example, team, men] = HOW[lang][g];
-        const r = getDaily(g);
-        const name = esc(gameName(g, lang));
-        const daily = r ? `<a class="btn ink" href="${PAGE[g]}">${t.result}</a>` : `<a class="btn${g === next ? "" : " chalk"}" href="${PAGE[g]}">${t.daily}</a>`;
-        const mark = r ? `<i class="done ${r.won ? "is-won" : "is-lost"}" aria-hidden="true">${r.won ? "✓" : "✕"}</i>` : "";
-        return `<li class="grow ${team}${i % 2 ? " flip" : ""}">
+      const rod = ({ cls, title, how, example, btns, men, mark = "" }) => `<li class="grow ${cls}">
           <div class="lane"><div class="rod-track">
             <div class="side how-side"><i class="rod-bar"></i>
-              <div class="explain"><b>${t.howTitle(name)}</b>
+              <div class="explain"><b>${t.howTitle(title)}</b>
                 <div><p>${esc(how)}</p><p class="ex">${esc(example)}</p></div>
-                <div class="btns">${daily}<a class="btn blue" href="${PAGE[g]}?mode=free">${t.free}</a></div>
+                <div class="btns">${btns}</div>
               </div></div>
             <div class="side face-side"><i class="rod-bar"></i>
-              <span class="men">${'<i class="man"></i>'.repeat(men)}</span>
-              <button type="button" class="glabel" aria-expanded="false">${mark}<b>${name}</b><small>${t.how}</small></button>
+              <span class="men">${men}</span>
+              <button type="button" class="glabel" aria-expanded="false">${mark}<b>${title}</b><small>${t.how}</small></button>
             </div>
           </div></div>
         </li>`;
-      }).join("");
+      const man = '<i class="man"></i>';
+      const [duel, duelHow, duelExample, duelGo] = DUEL[lang];
+      el("games").innerHTML = GAMES.map((g, i) => {
+        const [how, example, team, men] = HOW[lang][g];
+        const r = getDaily(g);
+        const daily = r ? `<a class="btn ink" href="${PAGE[g]}">${t.result}</a>` : `<a class="btn${g === next ? "" : " chalk"}" href="${PAGE[g]}">${t.daily}</a>`;
+        return rod({
+          cls: `${team}${i % 2 ? " flip" : ""}`, title: esc(gameName(g, lang)), how, example, men: man.repeat(men),
+          btns: `${daily}<a class="btn blue" href="${PAGE[g]}?mode=free">${t.free}</a>`,
+          mark: r ? `<i class="done ${r.won ? "is-won" : "is-lost"}" aria-hidden="true">${r.won ? "✓" : "✕"}</i>` : "",
+        });
+      }).join("") + rod({
+        cls: "red", title: duel, how: duelHow, example: duelExample, men: `${man}${man}<span class="blue">${man}${man}</span>`,
+        btns: `<a class="btn" href="duel.html">${duelGo}</a>`,
+      });
     }
 
     // The right screen: the streak and the last seven days, from this browser's results.

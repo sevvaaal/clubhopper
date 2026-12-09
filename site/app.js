@@ -1,9 +1,10 @@
-import { buildGraph, teamSeasons, squad, makePuzzle, rng, pathLength, dailyChainOptions } from "./chain.js";
+import { buildGraph, teamSeasons, squad, makePuzzle, rng, pathLength, dailyChainOptions, scopeChainOptions } from "./chain.js";
 import { puzzleDate, getLang, el, esc, avatar, playCols } from "./common.js";
 import { initLayout } from "./layout.js";
 import { getDaily, recordDaily, resultCard, wireResultCard } from "./daily.js";
-import { famous, scopePlayers, scopeMinutes, scopeController, homeLeague, LEAGUES } from "./scope.js";
+import { scopeMinutes, scopeController, homeLeague, LEAGUES } from "./scope.js";
 import { initModes } from "./modes.js";
+import { teamSeasonLabel, chainList, choiceButtons } from "./views.js";
 
 const TEXT = {
   tr: {
@@ -37,27 +38,13 @@ let graph, scope, modes;
 
 const t = () => TEXT[state.lang];
 
-function nodeLabel(id) {
-  const n = graph.nodes.get(id);
-  return `${graph.data.teams[n.team].name} ${n.season}/${String(n.season + 1).slice(2)}`;
-}
+const nodeLabel = (id) => teamSeasonLabel(graph, id);
 const playerName = (pid) => graph.data.players[pid].name;
 const playerPic = (pid) => avatar(graph.data, "players", pid);
 const teamPic = (nodeId) => avatar(graph.data, "teams", graph.nodes.get(nodeId).team);
 const here = () => state.chain[state.chain.length - 1];
 
-// Free play by scope:
-// - team (easy): one end is a regular of that club, the other a well-known player; 2+ links
-// - league (medium): one end is a regular of that league, the other a well-known player; 3+ links
-// - all (hard): any of the 1000 best-known players; 3+ links
-function puzzleOptions() {
-  if (state.mode === "daily") return dailyChainOptions(graph);
-  const s = scope.get();
-  if (s.kind === "team") return { first: scopePlayers(graph, s, 30), second: famous(graph, 300), minLinks: 2 };
-  if (s.kind === "league") return { first: scopePlayers(graph, s, 150), second: famous(graph, 300), minLinks: 3 };
-  const known = famous(graph, 1000);
-  return { first: known, second: known, minLinks: 3 };
-}
+const puzzleOptions = () => (state.mode === "daily" ? dailyChainOptions(graph) : scopeChainOptions(graph, scope.get()));
 
 function newPuzzle() {
   if (modes.setupPending()) return modes.showSetup(t());
@@ -70,18 +57,7 @@ function newPuzzle() {
   render();
 }
 
-function chainHtml(path, markLast = false) {
-  return `<ol class="chain">${path
-    .map((x, i) => {
-      if (i % 2) return `<li class="via">↳ ${teamPic(x)} ${esc(nodeLabel(x))}</li>`;
-      const cls = markLast && i === path.length - 1 ? ' class="current"' : "";
-      return `<li${cls}>${playerPic(x)} ${esc(playerName(x))}</li>`;
-    })
-    .join("")}</ol>`;
-}
-
-const buttons = (items, attr, label, pic) =>
-  `<div class="choices">${items.map((x) => `<button data-${attr}="${x}">${pic(x)} ${esc(label(x))}</button>`).join("")}</div>`;
+const chainHtml = (path, markLast) => chainList(graph, path, markLast);
 
 function render() {
   const T = t();
@@ -108,11 +84,11 @@ function render() {
     html += `<p>${T.solution}</p>${chainHtml(solution)}`;
   } else if (state.team) {
     html += `<p>${T.pickMate(esc(nodeLabel(state.team)))}</p>`;
-    html += buttons(squad(graph, state.team, here()), "player", playerName, playerPic);
+    html += choiceButtons(squad(graph, state.team, here()), "player", playerName, playerPic);
     html += `<p><button id="back">${T.back}</button></p>`;
   } else {
     html += `<p>${T.pickTeam(esc(playerName(here())))}</p>`;
-    html += buttons(teamSeasons(graph, here()), "team", nodeLabel, teamPic);
+    html += choiceButtons(teamSeasons(graph, here()), "team", nodeLabel, teamPic);
   }
 
   html += `<p>`;
