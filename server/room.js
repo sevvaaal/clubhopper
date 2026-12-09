@@ -31,6 +31,9 @@ export const COUNTDOWN = 5000; // "3, 2, 1" before a round, with its rule on scr
 export const RESULT_TIME = 15000; // the round's result, unless both are ready sooner
 export const FORFEIT = 60000; // away this long during a duel and it is lost
 const MAX_LIMIT = 240e3;
+const CHAT_LENGTH = 200;
+const CHAT_KEPT = 50; // lines, for a page that reloads
+const CHAT_BURST = 8; // lines from one player in five seconds
 
 const isObject = (x) => x !== null && typeof x === "object" && !Array.isArray(x);
 const small = (x, max) => isObject(x) && JSON.stringify(x).length <= max;
@@ -49,6 +52,14 @@ export function cleanSettings(s) {
   if (s?.scope?.kind === "team" && Number.isInteger(s.scope.id)) scope = { kind: "team", id: s.scope.id };
   if (s?.scope?.kind === "league" && /^[a-z0-9-]{1,30}$/.test(s.scope.id)) scope = { kind: "league", id: s.scope.id };
   return { game, rounds, scope };
+}
+
+// A chat line: one line of text, 200 characters at most. Control characters go,
+// and so do the marks that flip the direction of the text around them.
+export function cleanChat(text) {
+  if (typeof text !== "string") return "";
+  const s = text.normalize("NFC").replace(/[\u202A-\u202E\u2066-\u2069]/g, "").replace(/[\p{Cc}\s]+/gu, " ").trim();
+  return [...s].slice(0, CHAT_LENGTH).join("");
 }
 
 // The games of a mixed duel: all four in random order before any repeats.
@@ -79,6 +90,7 @@ export class Room {
     this.nextAt = null;
     this.timer = null;
     this.awayTimers = [null, null];
+    this.chat = []; // { by, text }
     this.touched = now();
   }
 
@@ -88,7 +100,9 @@ export class Room {
   add(name, token) {
     const slot = this.players.findIndex((p) => !p);
     if (slot < 0) return -1;
-    this.players[slot] = { name: cleanName(name), token, online: true, ready: false, score: 0, left: false };
+    this.players[slot] = { name: cleanName(name), token, online: true, ready: false, score: 0, left: false, said: [] };
+    // What was said to somebody who sat here before is not for the new one.
+    if (this.chat.length) { this.chat = []; this.shareChat(); }
     this.share();
     return slot;
   }
@@ -148,6 +162,7 @@ export class Room {
     const me = this.players[slot];
     if (!me || me.left) return;
     if (m.t === "leave") return this.leave(slot);
+    if (m.t === "chat") return this.say(slot, m.text);
     if (m.t === "settings" && slot === 0 && (this.phase === "lobby" || this.phase === "over")) {
       this.settings = cleanSettings(m.settings);
       if (this.phase === "over" && !this.players[1]?.left) this.lobby();
@@ -276,6 +291,23 @@ export class Room {
     this.nextAt = null;
     for (const p of this.players) if (p) p.ready = false;
     this.share();
+  }
+
+  // ---------- chat ----------
+
+  say(slot, text) {
+    const me = this.players[slot];
+    const line = { by: slot, text: cleanChat(text) };
+    me.said = me.said.filter((at) => at > this.now() - 5000);
+    if (!line.text || !this.players[1 - slot] || me.said.length >= CHAT_BURST) return;
+    me.said.push(this.now());
+    this.chat = [...this.chat, line].slice(-CHAT_KEPT);
+    this.players.forEach((p, to) => { if (p?.online) this.send(to, { t: "chat", add: line }); });
+  }
+
+  // Everything said so far, for one player or for both.
+  shareChat(slot = null) {
+    this.players.forEach((p, to) => { if (p?.online && (slot === null || slot === to)) this.send(to, { t: "chat", log: this.chat }); });
   }
 
   // ---------- telling the players ----------

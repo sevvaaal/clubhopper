@@ -284,6 +284,13 @@ main button:disabled { cursor: default; }
 .career .gap { background: none; color: var(--chalk-dim); font-style: italic; padding: 0 10px; }
 .hints { margin: 10px 0; padding-left: 20px; }
 .hints li { margin: 3px 0; }
+main .photo-hint { display: inline-block; padding: 0; border-radius: 50%; vertical-align: middle; margin: 6px 0 4px 4px; cursor: zoom-in; }
+.photo-hint .pic { display: block; width: 96px; height: 96px; border: 3px solid var(--chalk); }
+/* the photo opened large (photo.js) */
+.photo-zoom { border: 0; padding: 0; margin: auto; background: none; overflow: visible; cursor: zoom-out; }
+.photo-zoom::backdrop { background: rgba(10,8,20,.8); }
+.photo-zoom img { display: block; width: min(320px, 78vw, 70vh); aspect-ratio: 1; border-radius: 12px; border: 6px solid var(--chalk); background: #e3e0d3; }
+.photo-zoom button { position: absolute; top: -14px; right: -14px; width: 42px; height: 42px; border: 3px solid var(--chalk); border-radius: 50%; background: var(--red); color: #fff; font-size: 18px; line-height: 1; }
 
 /* ---------- lineup: the pitch inside the felt, players as foosball men ---------- */
 .pitch {
@@ -816,6 +823,50 @@ main .duel-final { font: 400 80px/1 var(--num); padding-top: 14px; }
   .db-mid small { font-size: 16px; }
   .duel-seats { grid-template-columns: 1fr; }
   .duel-count b { font-size: 110px; }
+}
+
+/* the chat (duel-chat.js): your lines in red on the right, your opponent's in blue on the left */
+.chat-panel { display: flex; flex-direction: column; background: var(--chalk); color: var(--ink); }
+.chat-panel header { display: flex; align-items: center; justify-content: space-between; padding: 8px 14px; background: var(--ink); color: var(--chalk); }
+.chat-panel h2 { margin: 0; font: 19px/1.2 var(--display); }
+.chat-close { width: 36px; height: 36px; border: 0; border-radius: 6px; background: none; color: inherit; font-size: 18px; line-height: 1; }
+.chat-close:hover { background: #3a2a1c; }
+.chat-log { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; list-style: none; margin: 0; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
+.chat-log li { max-width: 88%; align-self: flex-start; }
+.chat-log li.is-you { align-self: flex-end; text-align: right; }
+.chat-log li span { display: inline-block; padding: 4px 10px 5px; border-radius: 10px; background: var(--blue); color: #fff; line-height: 1.25; text-align: left; overflow-wrap: anywhere; }
+.chat-log li.is-you span { background: var(--red); }
+.chat-log small { display: block; margin-top: 4px; font-size: 15px; color: var(--ink-soft); }
+.chat-log .chat-empty { margin: auto; color: var(--ink-soft); text-align: center; }
+.chat-panel form { display: flex; gap: 8px; padding: 10px 12px; border-top: 2px dashed #cfc9b4; }
+.chat-panel input { flex: 1; min-width: 0; font: 600 18px var(--text); color: var(--ink); background: #fff; border: 2px solid var(--ink); border-radius: 6px; padding: 6px 10px; }
+.chat-panel form button { font-weight: 700; font-size: 17px; color: #fff; background: var(--red); border: 0; border-radius: 6px; padding: 6px 12px; box-shadow: 0 3px 0 var(--red-dark); }
+.chat-panel form button:hover:not(:disabled) { background: var(--red-hover); }
+.chat-panel :disabled { opacity: .5; cursor: default; }
+/* beside the table */
+@media (width >= 1000px) {
+  body.duel.has-chat { max-width: 1080px; }
+  .has-chat .duel-stage { display: grid; grid-template-columns: minmax(0, 1fr) 260px; column-gap: 44px; align-items: start; }
+  .duel-chat { position: sticky; top: 26px; margin: 14px 9px 24px 0; }
+  .chat-toggle, .chat-peek, .chat-close { display: none; }
+  .chat-panel { height: min(520px, calc(100vh - 52px)); border-radius: 4px; overflow: hidden; box-shadow: 0 0 0 6px var(--wood-light), 0 0 0 9px var(--wood-dark), 0 18px 40px rgba(0,0,0,.6); }
+}
+@media (width >= 1200px) {
+  body.duel.has-chat { max-width: 1440px; }
+  .has-chat .duel-stage { grid-template-columns: minmax(0, 1fr) 280px; }
+  .has-chat .play-cols { gap: 22px; }
+  .has-chat .spot { width: 76px; }
+}
+/* narrower: a button in the corner, opening a panel from the bottom edge */
+@media (width < 1000px) {
+  .duel-chat { position: fixed; z-index: 20; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: none; }
+  .duel-chat > * { pointer-events: auto; }
+  .chat-toggle { font: 18px/1 var(--display); color: #fff; background: var(--blue); border: 3px solid var(--chalk); border-radius: 999px; padding: 11px 18px 12px; box-shadow: 0 4px 14px rgba(0,0,0,.5); }
+  .chat-toggle b { display: inline-grid; place-items: center; min-width: 24px; height: 24px; margin-left: 4px; padding: 0 6px; border-radius: 999px; background: var(--gold); color: var(--ink); font: 700 17px/1 var(--text); }
+  .chat-peek { margin: 0; max-width: min(260px, 70vw); padding: 5px 12px 6px; border-radius: 10px; background: var(--blue); color: #fff; line-height: 1.25; box-shadow: 0 4px 14px rgba(0,0,0,.5); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; pointer-events: none; }
+  .chat-panel { display: none; position: fixed; left: 0; right: 0; bottom: 0; height: min(420px, 60vh); padding-bottom: env(safe-area-inset-bottom); border-top: 6px solid var(--wood-light); box-shadow: 0 -10px 40px rgba(0,0,0,.6); }
+  .is-open .chat-panel { display: flex; }
+  .is-open .chat-toggle, .is-open .chat-peek { display: none; }
 }
 
 /* phones and narrow windows: the menu folds behind ☰ */

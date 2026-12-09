@@ -1,6 +1,6 @@
 # Duel server
 
-Rooms for two over WebSocket, for the site's [duel page](../site/duel.html). It keeps the time and the score; the puzzles themselves are drawn in the host's browser from the game data. Nothing is stored: a restart ends the duels that were on.
+Rooms for two over WebSocket, for the site's [duel page](../site/duel.html). It keeps the time and the score and passes on the chat; the puzzles themselves are drawn in the host's browser from the game data. Nothing is stored: a restart ends the duels that were on.
 
 ```bash
 cd server

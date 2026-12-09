@@ -5,6 +5,7 @@ import { careerPool, scopeCareerPool, careerTeams, pickPlayer, MAX_GUESSES, HINT
 import { dailyFame, scopeController, homeLeague, LEAGUES } from "./scope.js";
 import { initModes } from "./modes.js";
 import { careerList, hintList } from "./views.js";
+import "./photo.js"; // the photo hint opens large
 
 const TEXT = {
   tr: {

@@ -10,12 +10,12 @@ const POS = {
 const TEXT = {
   tr: {
     gap: "… başka bir lig", apps: (n) => `${n} maç`,
-    hint: { position: "Mevki", nat: "Uyruk", born: "Doğum yılı", initials: "Baş harfler", photo: "Fotoğraf" },
+    hint: { position: "Mevki", nat: "Uyruk", born: "Doğum yılı", initials: "Baş harfler", photo: "Fotoğraf" }, zoom: "Fotoğrafı büyüt",
     pens: (a, b) => `(penaltılar ${a}-${b})`,
   },
   en: {
     gap: "… another league", apps: (n) => `${n} apps`,
-    hint: { position: "Position", nat: "Nationality", born: "Born", initials: "Initials", photo: "Photo" },
+    hint: { position: "Position", nat: "Nationality", born: "Born", initials: "Initials", photo: "Photo" }, zoom: "Enlarge the photo",
     pens: (a, b) => `(${a}-${b} on penalties)`,
   },
 };
@@ -66,7 +66,10 @@ export function hintList(graph, positions, pid, shown, lang) {
     nat: () => (p.nat?.trim() ? flag(p.nat, { withName: true }) : "?"),
     born: () => p.born?.slice(0, 4) || "?",
     initials: () => dottedInitials(p.name),
-    photo: () => avatar(graph.data, "players", pid),
+    // a real photo opens large (photo.js); initials have nothing more to show
+    photo: () => (p.img
+      ? `<button type="button" class="photo-hint" data-zoom="img/players/${pid}.webp" aria-label="${TEXT[lang].zoom}" title="${TEXT[lang].zoom}">${avatar(graph.data, "players", pid, 96)}</button>`
+      : avatar(graph.data, "players", pid)),
   };
   return `<ul class="hints">${HINTS.slice(0, shown).map((h) => `<li>${TEXT[lang].hint[h]}: <b>${value[h]()}</b></li>`).join("")}</ul>`;
 }

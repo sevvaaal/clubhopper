@@ -17,7 +17,10 @@
   <!-- both names, the score and the clock, once there is a room -->
   <section id="duel-board" class="led duel-board" hidden></section>
 
-  <main id="app" aria-busy="true"><p class="loading" id="loading">Yükleniyor…</p></main>
+  <div class="duel-stage">
+    <main id="app" aria-busy="true"><p class="loading" id="loading">Yükleniyor…</p></main>
+    <aside class="duel-chat" id="duel-chat" hidden></aside>
+  </div>
   <script>try { if (localStorage.getItem("lang") === "en") loading.textContent = "Loading…"; } catch {}</script>
 
   <p class="page-note duel-quit" id="duel-quit" hidden><button type="button" id="duel-leave"></button></p>

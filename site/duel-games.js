@@ -287,7 +287,7 @@ const lineup = {
       const input = move.querySelector("input");
       input.disabled = true;
       clearTimeout(unlock);
-      unlock = setTimeout(() => { input.disabled = false; input.focus(); }, LOCK);
+      unlock = setTimeout(() => { input.disabled = false; if (!document.activeElement?.closest(".duel-chat")) input.focus(); }, LOCK);
     };
 
     return {

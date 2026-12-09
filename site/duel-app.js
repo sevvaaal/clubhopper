@@ -11,6 +11,8 @@ import { careerTeams } from "./career.js";
 import { homeLeague, scopeLabel, levelsHtml, pickHtml, LEAGUES, POPULAR } from "./scope.js";
 import { connect, wakeServer } from "./duel-net.js";
 import { DUEL_GAMES } from "./duel-games.js";
+import { initChat } from "./duel-chat.js";
+import { closePhoto } from "./photo.js";
 
 const GAMES = ["mix", "chain", "quiz", "lineup", "career"];
 
@@ -123,6 +125,7 @@ let graph, ctxBase, teams, leagues, ready = false;
 
 const t = () => TEXT[lang];
 const app = el("app");
+const chat = initChat(el("duel-chat"), { send: (text) => net?.send({ t: "chat", text }) });
 const now = () => Date.now() + offset;
 const codeInUrl = () => /^#([A-Za-z0-9]{5})$/.exec(location.hash)?.[1].toUpperCase() ?? null;
 const label = (game) => (game === "mix" ? t().mix : gameName(game, lang));
@@ -177,7 +180,8 @@ function onMessage(m) {
     room = m;
     draw();
     prepare();
-  } else if (m.t === "error") exit(m.code);
+  } else if (m.t === "chat") chat.receive(m);
+  else if (m.t === "error") exit(m.code);
   else if (m.t === "closed") exit("closed");
 }
 
@@ -219,9 +223,12 @@ function draw() {
   if (!ready) return;
   const which = `${lang}|${screen()}`;
   drawBoard();
+  // There is a chat as soon as there are two of you; it stays through a lost connection.
+  if (room || !net) chat.show(room?.players.every(Boolean) ? room : null, lang);
   if (which === drawn) { if (view) view.update?.(room.round); return; }
   drawn = which;
   view = null;
+  closePhoto();
   app.removeAttribute("aria-busy");
   const kind = which.split("|")[1].split(":")[0];
   ({ connecting: drawConnecting, join: drawJoin, home: drawForm, edit: drawForm, lobby: drawLobby, prepare: drawPrepare, countdown: drawCountdown, play: drawRound, result: drawResult, over: drawOver })[kind]();
@@ -418,7 +425,10 @@ function drawRound() {
       net.send({ t: "finish", round: n, value, data, perfect });
     },
   });
+  // The search box takes the focus, unless you are in the middle of a message.
+  const typing = chat.typing();
   view.mount(app.querySelector(".play-state"), app.querySelector(".play-move"));
+  if (typing) chat.focus();
   view.update?.(r);
   // On phones the table's top may be off screen after the last round's card.
   el("duel-board").scrollIntoView({ block: "nearest" });

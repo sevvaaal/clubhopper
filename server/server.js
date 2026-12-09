@@ -57,6 +57,7 @@ function sit(ws, room, slot, token) {
   ws.seat = { room, slot };
   tell(ws, { t: "joined", code: room.code, you: slot, token });
   room.share();
+  room.shareChat(slot);
 }
 
 function unseat(ws, { onPurpose = false } = {}) {

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Room, cleanName, cleanSettings, gameOrder, GAMES, COUNTDOWN, FORFEIT, RESULT_TIME } from "./room.js";
+import { Room, cleanChat, cleanName, cleanSettings, gameOrder, GAMES, COUNTDOWN, FORFEIT, RESULT_TIME } from "./room.js";
 
 // A room with a clock we move by hand.
 function setup(settings = { game: "chain", rounds: 3 }) {
@@ -178,6 +178,39 @@ test("what players type is cleaned up", () => {
   assert.equal(cleanName("\u0000"), "?");
   assert.equal([...cleanName("x".repeat(50))].length, 16);
   assert.deepEqual(cleanSettings({ game: "__proto__", rounds: 99, scope: { kind: "team", id: "<x>" } }), { game: "mix", rounds: 3, scope: { kind: "all" } });
+});
+
+test("chat: both hear it, in any phase, and a reload gets it all", () => {
+  const { room, inbox, say } = setup();
+  say(0, "chat", { text: "  selam  " });
+  say(0, "start");
+  say(1, "chat", { text: "kolay gelsin" });
+  const lines = [{ by: 0, text: "selam" }, { by: 1, text: "kolay gelsin" }];
+  for (const box of inbox) assert.deepEqual(box.filter((m) => m.t === "chat").map((m) => m.add), lines);
+  room.shareChat(1);
+  assert.deepEqual(inbox[1].at(-1), { t: "chat", log: lines });
+  assert.equal(inbox[0].at(-1).log, undefined);
+});
+
+test("chat: not to an empty seat, not in a flood, not from somebody who left", () => {
+  const { room, pass, say } = setup();
+  for (let i = 0; i < 20; i++) say(0, "chat", { text: `${i}` });
+  assert.equal(room.chat.length, 8);
+  pass(5000);
+  say(0, "chat", { text: "geldim" });
+  assert.equal(room.chat.length, 9);
+  room.leave(1);
+  say(1, "chat", { text: "hey" });
+  say(0, "chat", { text: "kimse var mı" });
+  assert.equal(room.chat.length, 9);
+  room.add("Can", "c"); // a new guest doesn't read what the last one was told
+  assert.deepEqual(room.chat, []);
+});
+
+test("chat: text is cleaned up", () => {
+  assert.equal(cleanChat(" a\n\tb\u0000 c\u202E "), "a b c");
+  assert.equal(cleanChat({}), "");
+  assert.equal([...cleanChat("😀".repeat(300))].length, 200);
 });
 
 test("a mixed duel uses every game before repeating, never twice in a row", () => {
