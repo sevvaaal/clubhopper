@@ -17,7 +17,7 @@ const GAMES = ["mix", "chain", "quiz", "lineup", "career"];
 const TEXT = {
   tr: {
     docTitle: "Clubhopper · Düello", title: "Düello", lead: "Arkadaşınla aynı anda, aynı bulmaca. Önce bilen turu alır.",
-    name: "Adın", namePh: "Ör. Şevval", game: "Oyun", mix: "Karışık", level: "Nereden sorulsun?", length: "Kaç tur?", rounds: (n) => `${n} tur`,
+    name: "Adın", game: "Oyun", mix: "Karışık", level: "Nereden sorulsun?", length: "Kaç tur?", rounds: (n) => `${n} tur`,
     create: "Oda kur", save: "Kaydet", cancel: "Vazgeç",
     haveCode: "Arkadaşın oda kurduysa", codePh: "Kod", join: "Katıl",
     invited: "Düelloya çağrıldın", joinRoom: "Odaya katıl", ownRoom: "Kendi odanı kur",
@@ -56,7 +56,7 @@ const TEXT = {
   },
   en: {
     docTitle: "Clubhopper · Duel", title: "Duel", lead: "You and a friend, the same puzzle at the same time. First to get it takes the round.",
-    name: "Your name", namePh: "e.g. Alex", game: "Game", mix: "Mixed", level: "Where should the puzzles come from?", length: "How many rounds?", rounds: (n) => `${n} rounds`,
+    name: "Your name", game: "Game", mix: "Mixed", level: "Where should the puzzles come from?", length: "How many rounds?", rounds: (n) => `${n} rounds`,
     create: "Create a room", save: "Save", cancel: "Cancel",
     haveCode: "If your friend has a room", codePh: "Code", join: "Join",
     invited: "You've been challenged", joinRoom: "Join the room", ownRoom: "Create your own room",
@@ -269,7 +269,7 @@ function drawStatus(slow) {
 
 const drawConnecting = () => { app.innerHTML = `<p class="loading">${t().connecting}</p>`; };
 const errorHtml = () => (error ? `<p class="duel-error" role="alert">${t().error[error] || error}</p>` : "");
-const nameField = () => `<label class="duel-field"><span>${t().name}</span><input id="duel-name" maxlength="16" autocomplete="nickname" placeholder="${t().namePh}" value="${esc(prefs.name)}"></label>`;
+const nameField = () => `<label class="duel-field"><span>${t().name}</span><input id="duel-name" maxlength="16" autocomplete="nickname" value="${esc(prefs.name)}"></label>`;
 
 // The name is asked for once; without one the box is pointed out.
 function takeName() {
