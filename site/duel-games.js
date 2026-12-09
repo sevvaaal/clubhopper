@@ -6,7 +6,8 @@
 //
 // A view gets two boxes, `state` (the puzzle) and `move` (what you do about it),
 // and has mount(), update(round) when the server has news, and tick(ms) ten
-// times a second with the time since the round began.
+// times a second with the time since the round began (on every frame of the
+// screen if the view says it is smooth).
 //
 // ctx: { graph, matches, positions, index, lang, t, you, puzzle, saved, done,
 //        progress(data), claim(key), finish(value, data, perfect) }
@@ -89,21 +90,24 @@ const chain = {
 // ---------- match quiz ----------
 
 // The commentary runs by the clock on the wall, not line by line as on the quiz
-// page, so both players see the same thing at the same moment.
-const PACE = { minute: 45, line: 1300, pause: 900 };
-export function timeline(feed) {
+// page, so both players see the same thing at the same moment. The pace is the
+// quiz page's. A line lasts as long as it is in the longer of the two
+// languages, so a duel in both stays in step.
+const PACE = { minute: 45, char: 22, pause: 1100 };
+function timeline(ctx, match, feed) {
   let at = 0, clock = 0;
+  const length = (item, lang) => lineText(item, { graph: ctx.graph, match, lang }).length;
   const starts = feed.map((item) => {
     at += Math.max(0, item.minute - clock) * PACE.minute;
     clock = Math.max(clock, item.minute);
     const start = at;
-    at += PACE.line + PACE.pause;
+    at += Math.max(length(item, "tr"), length(item, "en")) * PACE.char + PACE.pause;
     return start;
   });
   return { starts, end: at };
 }
 // The match clock at `ms`: running up to the next line, still while one is told.
-export function clockAt(feed, starts, ms) {
+function clockAt(feed, starts, ms) {
   let clock = 0;
   for (let i = 0; i < feed.length; i++) {
     if (ms >= starts[i]) { clock = Math.max(clock, feed[i].minute); continue; }
@@ -119,18 +123,20 @@ const quiz = {
     const match = pool[Math.floor(random() * pool.length)];
     return {
       puzzle: { match: match.id, options: quizOptions(pool, match, random).map((m) => m.id) },
-      limit: timeline(matchFeed(match)).end + 15e3,
+      limit: timeline(ctx, match, matchFeed(match)).end + 15e3,
     };
   },
   view(ctx) {
     const { graph, t, lang } = ctx;
     const match = matchOf(ctx, ctx.puzzle.match);
     const feed = matchFeed(match);
-    const { starts } = timeline(feed);
+    const { starts } = timeline(ctx, match, feed);
+    const texts = feed.map((item) => lineText(item, { graph, match, lang }));
     const full = feed.findIndex((x) => x.kind === "full");
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     let picked = ctx.saved?.pick ?? null;
     let state, move, shown = 0;
+    const put = (node, text) => { if (node.textContent !== text) node.textContent = text; };
     const team = (id) => esc(graph.data.teams[id].name);
 
     const drawMove = () => {
@@ -142,6 +148,7 @@ const quiz = {
     };
 
     return {
+      smooth: true,
       mount(s, m) {
         [state, move] = [s, m];
         state.innerHTML = `<div class="board">
@@ -163,24 +170,23 @@ const quiz = {
         // all the lines that have begun; the last one may still be being typed
         while (shown < feed.length && ms >= starts[shown]) {
           const prev = shown && list.querySelector(`[data-i="${shown - 1}"] .txt`);
-          if (prev) prev.textContent = lineText(feed[shown - 1], { graph, match, lang });
+          if (prev) prev.textContent = texts[shown - 1];
           list.insertAdjacentHTML("beforeend", lineHtml(feed[shown], shown, ""));
           shown++;
         }
         const i = shown - 1;
         if (i >= 0) {
-          const text = lineText(feed[i], { graph, match, lang });
-          const part = still ? 1 : Math.min(1, (ms - starts[i]) / PACE.line);
+          const chars = still ? Infinity : Math.floor((ms - starts[i]) / PACE.char) + 1;
           const node = list.querySelector(`[data-i="${i}"] .txt`);
-          const upto = text.slice(0, Math.ceil(text.length * part));
+          const upto = texts[i].slice(0, Math.max(0, chars));
           if (node.textContent !== upto) { node.textContent = upto; list.scrollTop = list.scrollHeight; }
           // the score changes once the goal has been told
-          const told = part >= 1 ? feed[i] : feed[i - 1];
-          state.querySelector("[data-score]").textContent = told ? `${told.score[0]} - ${told.score[1]}` : "0 - 0";
+          const told = chars >= texts[i].length ? feed[i] : feed[i - 1];
+          put(state.querySelector("[data-score]"), told ? `${told.score[0]} - ${told.score[1]}` : "0 - 0");
         }
         const over = full >= 0 && ms >= starts[full];
-        state.querySelector(".live").textContent = over ? t.fullTime : t.live;
-        state.querySelector("[data-clock]").textContent = over ? "" : `${clockAt(feed, starts, ms)}'`;
+        put(state.querySelector(".live"), over ? t.fullTime : t.live);
+        put(state.querySelector("[data-clock]"), over ? "" : `${clockAt(feed, starts, ms)}'`);
       },
     };
   },

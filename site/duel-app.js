@@ -114,7 +114,7 @@ let lang = getLang();
 let net = null; // the line to the server, once you create or join a room
 let online = false;
 let room = null; // the server's latest word
-let offset = 0; // server clock minus ours
+let offset = null; // server clock minus ours
 let editing = false; // the host is changing the settings
 let error = null;
 let drawn = ""; // what the table shows now, so it is only redrawn when that changes
@@ -126,7 +126,7 @@ let graph, ctxBase, teams, leagues, ready = false;
 const t = () => TEXT[lang];
 const app = el("app");
 const chat = initChat(el("duel-chat"), { send: (text) => net?.send({ t: "chat", text }) });
-const now = () => Date.now() + offset;
+const now = () => Date.now() + (offset ?? 0);
 const codeInUrl = () => /^#([A-Za-z0-9]{5})$/.exec(location.hash)?.[1].toUpperCase() ?? null;
 const label = (game) => (game === "mix" ? t().mix : gameName(game, lang));
 const roomUrl = () => `${location.origin}${location.pathname}#${room.code}`;
@@ -175,8 +175,11 @@ function onMessage(m) {
     save(tab, SEAT, seat);
     history.replaceState(null, "", `#${m.code}`);
     prepared = null;
+    offset = null;
   } else if (m.t === "room") {
-    offset = m.now - Date.now();
+    // The quickest message so far tells the time best; a slow one must not
+    // pull the clock, and the commentary with it, back.
+    offset = Math.max(offset ?? -Infinity, m.now - Date.now());
     room = m;
     draw();
     prepare();
@@ -497,6 +500,13 @@ function tick() {
   }
 }
 setInterval(tick, 100);
+
+// A view that moves all the time (the quiz's commentary) goes frame by frame.
+// The ten a second above keep it going in a tab that is out of sight.
+requestAnimationFrame(function frame() {
+  requestAnimationFrame(frame);
+  if (view?.smooth && room?.phase === "play") view.tick(now() - room.round.startAt);
+});
 
 // ---------- start ----------
 
